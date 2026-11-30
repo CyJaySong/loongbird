@@ -10,17 +10,19 @@ unset CDPATH
 
 # Either clones or pulls the Shorebird Flutter repository, depending on whether FLUTTER_PATH exists.
 function update_flutter {
+  local flutter_git_url="${LOONGBIRD_FLUTTER_GIT_URL:-https://github.com/cyjaysong/loongbird_flutter.git}"
+  local storage_base_url="${FLUTTER_STORAGE_BASE_URL:-https://api.loongbird.cyjay.fun}"
   if [[ -d "$FLUTTER_PATH" ]]; then
     git -C "$FLUTTER_PATH" fetch
   else
-    git clone --filter=tree:0 https://github.com/shorebirdtech/flutter.git --no-checkout "$FLUTTER_PATH"
+    git clone --filter=tree:0 "$flutter_git_url" --no-checkout "$FLUTTER_PATH"
   fi
   # -c to avoid printing a warning about being in a detached head state.
   git -C "$FLUTTER_PATH" -c advice.detachedHead=false checkout "$FLUTTER_VERSION"
   SHOREBIRD_ENGINE_VERSION=`cat "$FLUTTER_PATH/bin/internal/engine.version"`
   echo "Shorebird Engine • revision $SHOREBIRD_ENGINE_VERSION"
-  # Install Shorebird Flutter Artifacts
-  FLUTTER_STORAGE_BASE_URL=https://download.shorebird.dev $FLUTTER_PATH/bin/flutter --version
+  # Install Loongbird Flutter Artifacts
+  FLUTTER_STORAGE_BASE_URL="$storage_base_url" "$FLUTTER_PATH/bin/flutter" --version
 }
 
 function pub_get_with_retry {

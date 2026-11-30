@@ -340,6 +340,28 @@ class ShorebirdEnv {
     envVar: 'SHOREBIRD_HOSTED_URL',
   );
 
+  /// Default self-hosted Loongbird engine artifact gateway URL.
+  static const defaultFlutterStorageBaseUrl = 'https://api.loongbird.cyjay.fun';
+
+  /// Base URL for engine artifacts (`FLUTTER_STORAGE_BASE_URL` ->
+  /// `SHOREBIRD_HOSTED_URL` -> `shorebird.yaml` `base_url` -> default).
+  String get flutterStorageBaseUrl {
+    final candidates = [
+      platform.environment['FLUTTER_STORAGE_BASE_URL'],
+      platform.environment['SHOREBIRD_HOSTED_URL'],
+      getShorebirdYaml()?.baseUrl,
+    ];
+    for (final raw in candidates) {
+      final trimmed = raw?.trim();
+      if (trimmed != null && trimmed.isNotEmpty) {
+        return trimmed.endsWith('/')
+            ? trimmed.substring(0, trimmed.length - 1)
+            : trimmed;
+      }
+    }
+    return defaultFlutterStorageBaseUrl;
+  }
+
   /// Whether the CLI can accept user input via stdin.
   ///
   /// Returns `false` when stdin is not a terminal, when running on CI, or

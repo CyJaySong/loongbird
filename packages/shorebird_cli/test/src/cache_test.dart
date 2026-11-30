@@ -118,6 +118,9 @@ void main() {
         () => shorebirdEnv.flutterRevision,
       ).thenReturn('test-flutter-revision');
       when(() => shorebirdEnv.shorebirdRoot).thenReturn(shorebirdRoot);
+      when(
+        () => shorebirdEnv.flutterStorageBaseUrl,
+      ).thenReturn(ShorebirdEnv.defaultFlutterStorageBaseUrl);
 
       when(() => platform.environment).thenReturn({});
       setMockPlatform(Platform.macOS);
@@ -453,8 +456,11 @@ void main() {
             () => httpClient.send(captureAny()),
           ).captured.cast<http.BaseRequest>().map((r) => r.url).toList();
 
-          String perEngine(String name) =>
-              '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/$shorebirdEngineRevision/$name';
+          String perEngine(String name) => runWithOverrides(
+            () => cache.artifactStorageUrl(
+              'shorebird/$shorebirdEngineRevision/$name',
+            ),
+          );
 
           final expected = [
             perEngine('patch-darwin-x64.zip'),
@@ -477,8 +483,11 @@ void main() {
             () => httpClient.send(captureAny()),
           ).captured.cast<http.BaseRequest>().map((r) => r.url).toList();
 
-          String perEngine(String name) =>
-              '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/$shorebirdEngineRevision/$name';
+          String perEngine(String name) => runWithOverrides(
+            () => cache.artifactStorageUrl(
+              'shorebird/$shorebirdEngineRevision/$name',
+            ),
+          );
 
           final expected = [
             perEngine('patch-windows-x64.zip'),
@@ -501,8 +510,11 @@ void main() {
             () => httpClient.send(captureAny()),
           ).captured.cast<http.BaseRequest>().map((r) => r.url).toList();
 
-          String perEngine(String name) =>
-              '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/$shorebirdEngineRevision/$name';
+          String perEngine(String name) => runWithOverrides(
+            () => cache.artifactStorageUrl(
+              'shorebird/$shorebirdEngineRevision/$name',
+            ),
+          );
 
           final expected = [
             perEngine('patch-linux-x64.zip'),

@@ -57,6 +57,9 @@ void main() {
       when(
         () => shorebirdEnv.hostedUri,
       ).thenReturn(Uri.parse('https://api.shorebird.dev'));
+      when(
+        () => shorebirdEnv.flutterStorageBaseUrl,
+      ).thenReturn(ShorebirdEnv.defaultFlutterStorageBaseUrl);
 
       networkChecker = NetworkChecker();
     });

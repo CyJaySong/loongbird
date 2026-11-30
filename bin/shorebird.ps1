@@ -106,9 +106,14 @@ function Test-ShorebirdNeedsUpdate {
 function Update-Flutter {
     Write-Output "Updating Flutter..."
 
+    $flutterGitUrl = $Env:LOONGBIRD_FLUTTER_GIT_URL
+    if (-not $flutterGitUrl) {
+        $flutterGitUrl = "https://github.com/cyjaysong/loongbird_flutter.git"
+    }
+
     if (!(Test-Path $flutterPath)) {
         Invoke-SilentlyIfNeeded {
-            git clone --filter=tree:0 https://github.com/shorebirdtech/flutter.git --no-checkout "$flutterPath" 
+            git clone --filter=tree:0 $flutterGitUrl --no-checkout "$flutterPath" 
         }
     }
     else {
@@ -122,11 +127,16 @@ function Update-Flutter {
         git -C "$flutterPath" -c advice.detachedHead=false checkout "$flutterVersion"
     }
 
-    # Set FLUTTER_STORAGE_BASE_URL=https://download.shorebird.dev and execute
-    # a `flutter` command to trigger a download of Dart, etc.
-    $env:FLUTTER_STORAGE_BASE_URL = 'https://download.shorebird.dev';
+    # Set FLUTTER_STORAGE_BASE_URL and execute a `flutter` command to trigger
+    # a download of Dart, etc.
+    $prevStorageBaseUrl = $env:FLUTTER_STORAGE_BASE_URL
+    if (-not $prevStorageBaseUrl) {
+        $env:FLUTTER_STORAGE_BASE_URL = 'https://api.loongbird.cyjay.fun'
+    }
     & $flutter --version
-    Remove-Item Env:\FLUTTER_STORAGE_BASE_URL
+    if (-not $prevStorageBaseUrl) {
+        Remove-Item Env:\FLUTTER_STORAGE_BASE_URL
+    }
 }
 
 function Update-Shorebird {

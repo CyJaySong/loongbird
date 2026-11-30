@@ -41,10 +41,12 @@ class NetworkChecker {
   ///
   /// A self-hosted CLI probes only the servers its project names: there is no
   /// built-in Shorebird domain to fall back to.
-  List<Uri> get urlsToCheck => [
-    shorebirdEnv.hostedUri,
-    Uri.https('storage.googleapis.com'),
-  ];
+  List<Uri> get urlsToCheck {
+    final hosted = shorebirdEnv.hostedUri;
+    final storage = Uri.parse(shorebirdEnv.flutterStorageBaseUrl);
+    if (storage == hosted) return [hosted];
+    return [hosted, storage];
+  }
 
   /// Verify that each of [urlsToCheck] responds to an HTTP GET request.
   Future<void> checkReachability() async {

@@ -30,9 +30,17 @@ class ShorebirdFlutter {
   /// The executable name.
   static const executable = 'flutter';
 
-  /// The Shorebird Flutter fork git URL.
-  static const String flutterGitUrl =
-      'https://github.com/shorebirdtech/flutter.git';
+  /// The default Loongbird Flutter fork git URL.
+  static const String defaultFlutterGitUrl =
+      'https://github.com/cyjaysong/loongbird_flutter.git';
+
+  /// The Loongbird Flutter fork git URL (overridable via
+  /// `LOONGBIRD_FLUTTER_GIT_URL`).
+  static String get flutterGitUrl {
+    final override = platform.environment['LOONGBIRD_FLUTTER_GIT_URL']?.trim();
+    if (override != null && override.isNotEmpty) return override;
+    return defaultFlutterGitUrl;
+  }
 
   /// Arguments to pass to `flutter precache`.
   List<String> get precacheArgs => ['--android', if (platform.isMacOS) '--ios'];

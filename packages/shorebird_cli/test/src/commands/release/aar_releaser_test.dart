@@ -107,6 +107,9 @@ void main() {
         () => shorebirdEnv.getShorebirdProjectRoot(),
       ).thenReturn(projectRoot);
       when(() => shorebirdEnv.androidPackageName).thenReturn(packageName);
+      when(
+        () => shorebirdEnv.flutterStorageBaseUrl,
+      ).thenReturn(ShorebirdEnv.defaultFlutterStorageBaseUrl);
 
       aarReleaser = AarReleaser(
         argResults: argResults,
@@ -815,7 +818,7 @@ dependencyResolutionManagement {
 +       }
 +       maven {
 -           url 'https://storage.googleapis.com/download.flutter.io'
-+           url 'https://download.shorebird.dev/download.flutter.io'
++           url '${ShorebirdEnv.defaultFlutterStorageBaseUrl}/download.flutter.io'
 +       }
     }
 }

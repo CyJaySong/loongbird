@@ -118,10 +118,22 @@ class Cache {
   final List<CachedArtifact> _artifacts = [];
 
   /// The storage base url.
-  String get storageBaseUrl => 'https://storage.googleapis.com';
+  String get storageBaseUrl => shorebirdEnv.flutterStorageBaseUrl;
 
-  /// The storage bucket host.
-  String get storageBucket => 'download.shorebird.dev';
+  /// The optional storage bucket path prefix (empty for self-hosted gateway).
+  String get storageBucket => '';
+
+  /// Builds a download URL for [relativePath] under [storageBaseUrl].
+  String artifactStorageUrl(String relativePath) {
+    final base = storageBaseUrl.endsWith('/')
+        ? storageBaseUrl.substring(0, storageBaseUrl.length - 1)
+        : storageBaseUrl;
+    final bucket = storageBucket;
+    if (bucket.isEmpty) {
+      return '$base/$relativePath';
+    }
+    return '$base/$bucket/$relativePath';
+  }
 
   /// Clear the cache.
   Future<void> clear() async {
@@ -311,8 +323,9 @@ class AotToolsArtifact extends CachedArtifact {
   );
 
   @override
-  Future<String> get storageUrl async =>
-      '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/${shorebirdEnv.shorebirdEngineRevision}/$fileName';
+  Future<String> get storageUrl async => cache.artifactStorageUrl(
+    'shorebird/${shorebirdEnv.shorebirdEngineRevision}/$fileName',
+  );
 
   @override
   String? get checksum => null;
@@ -358,7 +371,9 @@ class PatchArtifact extends CachedArtifact {
       artifactName += 'windows-x64.zip';
     }
 
-    return '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/${shorebirdEnv.shorebirdEngineRevision}/$artifactName';
+    return cache.artifactStorageUrl(
+      'shorebird/${shorebirdEnv.shorebirdEngineRevision}/$artifactName',
+    );
   }
 
   Future<bool> _supportsArm64Patch() async {

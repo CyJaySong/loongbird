@@ -1,8 +1,8 @@
 # Loongbird CLI
 
-Loongbird 是 [Shorebird](https://github.com/shorebirdtech/shorebird) 的 fork（自托管控制面）：**命令行、控制面、设备端协议都是同一套**，但服务端换成了你自己的实例，国内可直连。
+Loongbird 是 [Shorebird](https://github.com/shorebirdtech/shorebird) 的 fork（自托管控制面与自建引擎网关）：**命令行、控制面、设备端协议保持上游兼容**，但服务端与引擎制品源可指向你自己的实例，国内可直连。
 
-补丁能力本身没有改：仍然用官方引擎的 AOT 快照差分，设备端仍是官方 `shorebird_code_push` updater。这个分支改的是"和谁通信"以及"多出来的管理命令"。
+补丁机制保持与上游兼容（AOT 快照差分 + 兼容 `shorebird_code_push` updater）；本分支默认接入自建控制面与基于 Flutter 3.44.9 / Dart 3.12.2 fork 自建的引擎制品网关（未命中时 302 回源官方），并新增资源差量、灰度 rollout 与 API Key 鉴权。
 
 ---
 
@@ -13,7 +13,8 @@ Loongbird 是 [Shorebird](https://github.com/shorebirdtech/shorebird) 的 fork�
 | 二进制名 | `shorebird` | 源码入口 `bin/shorebird`（同上游）；编译/安装产物名 `loongbird` |
 | 配置目录 | `~/.config/shorebird/` | 同左（与官方共用） |
 | 服务地址 | 内置 `api.shorebird.dev` | **无内置默认**，读项目的 `shorebird.yaml` 或环境变量 |
-| 环境变量前缀 | `SHOREBIRD_*` | 同左（与官方同名） |
+| 引擎与制品源 | `shorebirdtech/flutter` + `download.shorebird.dev` | 默认 `loongbird_flutter` + 自托管引擎制品网关（可环境变量覆盖，未命中 302 回源） |
+| 环境变量前缀 | `SHOREBIRD_*` | 同左（另支持 `FLUTTER_STORAGE_BASE_URL`、`LOONGBIRD_FLUTTER_GIT_URL`） |
 | 鉴权 | OAuth 登录或 API Key | **仅 API Key**（`SHOREBIRD_TOKEN`） |
 | 灰度 | 仅通道 | 通道 + 百分比 + 设备白名单 |
 | 资源热更 | 无 | `assets` 命令 + `shorebird_code_push` 插件里的资源差量同步 |
@@ -27,8 +28,8 @@ Loongbird 是 [Shorebird](https://github.com/shorebirdtech/shorebird) 的 fork�
 
 ### 前置条件
 
-- **git**（首次运行会克隆 Flutter fork）
-- 能访问 `github.com` 与 `download.shorebird.dev`（本基线没有镜像环境变量，见下方“镜像”说明）
+- **git**（首次运行会克隆 Loongbird Flutter fork）
+- 能访问 Loongbird Flutter fork（默认 `github.com/cyjaysong/loongbird_flutter`，可通过 `LOONGBIRD_FLUTTER_GIT_URL` 覆盖）与引擎制品网关（默认 `https://api.loongbird.cyjay.fun`，可通过 `FLUTTER_STORAGE_BASE_URL` 覆盖；网关未命中时 302 回源官方存储）
 - 打包 `release`/`patch` 时另需：JDK 17+、Android SDK（iOS 需 macOS + Xcode）
 
 ### 方式一：源码运行
@@ -41,25 +42,21 @@ cd loongbird
 
 首次运行会依次完成（约 5–20 分钟，取决于网络）：
 
-1. 克隆 `github.com/shorebirdtech/flutter` 到 `bin/cache/flutter/<revision>/`
-2. 从 `download.shorebird.dev` 下载对应引擎与 Dart SDK
+1. 克隆 `github.com/cyjaysong/loongbird_flutter`（或 `LOONGBIRD_FLUTTER_GIT_URL`）到 `bin/cache/flutter/<revision>/`
+2. 从自托管引擎制品网关（`FLUTTER_STORAGE_BASE_URL`，默认 `https://api.loongbird.cyjay.fun`）下载自建引擎与 Dart SDK
 3. 用该 Dart 编译 `bin/cache/shorebird.snapshot`
 
-成功时输出：
+成功时输出（以 3.44.9 基线为例）：
 
 ```
 Shorebird 1.6.117 • git@github.com:shorebirdtech/shorebird.git
-Flutter 3.44.9 • revision 0cae2fc0a…
-Engine • revision 27bc06032…
+Flutter 3.44.9 • revision 7daf6c343f…
+Engine • revision 8d81201fa1…
 ```
 
-> **镜像**：本基线（Flutter 3.44.9）没有镜像环境变量。fork 的 git 地址与制品下载域
-> 写死在 `third_party/flutter/bin/internal/shared.sh`（引导）和
-> `packages/shorebird_cli/lib/src/shorebird_flutter.dart`、
-> `packages/shorebird_cli/lib/src/shorebird_process.dart`（运行期安装 Flutter / 调用
-> flutter）里；要走镜像需要改这几处常量后再首次运行。
-> `SHOREBIRD_DOWNLOAD_URL` / `SHOREBIRD_FLUTTER_GIT_URL` 是上游 1.6.13x 才加的变量，
-> 本基线不生效。
+> **自定义源 / 镜像**：
+> - `LOONGBIRD_FLUTTER_GIT_URL`：覆盖 Flutter fork git 仓库地址（默认 `https://github.com/cyjaysong/loongbird_flutter.git`），引导脚本与运行期均生效；
+> - `FLUTTER_STORAGE_BASE_URL`：覆盖引擎制品网关地址；运行期优先级为 `FLUTTER_STORAGE_BASE_URL` → `SHOREBIRD_HOSTED_URL` → `shorebird.yaml` 的 `base_url` → 默认 `https://api.loongbird.cyjay.fun`。
 
 ### 方式二：编译安装为 `loongbird`
 
@@ -171,7 +168,7 @@ loongbird patch android --release-version 1.0.0+1 \
 ```
 
 - 带公钥的 release，补丁**必须**签名；漏签或换钥不会被 CLI 提前拦截，但设备会拒绝。
-- `patch_verification` 保持默认 `strict`。当前发布引擎（`27bc060`）不含 `install_only`
+- `patch_verification` 保持默认 `strict`。当前自建引擎（`8d81201fa1`）不含 `install_only`
   安装期验签修复，配置 `install_only` 等于不验签。
 - 旧 release 没有公钥，仍然跳过验签；签名只对带公钥的新 release 生效。
 - 不要把 `patch_public_key` 手工写进项目源 `shorebird.yaml`（CLI 会把它当未知字段）；公钥由 `--public-key-path` / `--public-key-cmd` 在构建时注入。需要显式声明验证模式时，只写 `patch_verification: strict`。
@@ -186,6 +183,8 @@ loongbird patch android --release-version 1.0.0+1 \
 |---|---|---|
 | `SHOREBIRD_HOSTED_URL` | 项目没有 `base_url` 时必填（`init` 必然需要） | 控制面 API |
 | `SHOREBIRD_TOKEN` | 鉴权必填 | API Key，`sb_api_` 前缀（唯一有效凭证） |
+| `FLUTTER_STORAGE_BASE_URL` | 可选 | 引擎制品网关地址（未设时依次回退 `SHOREBIRD_HOSTED_URL` → `shorebird.yaml` `base_url` → `https://api.loongbird.cyjay.fun`） |
+| `LOONGBIRD_FLUTTER_GIT_URL` | 可选 | Loongbird Flutter fork git 地址（默认 `https://github.com/cyjaysong/loongbird_flutter.git`） |
 | `AUTH_SERVICE_URL` | 可选 | 登录服务地址；本构建不发起登录 |
 | `SHOREBIRD_BUNDLETOOL_URL` | 可选 | bundletool jar |
 
@@ -200,8 +199,7 @@ loongbird patch android --release-version 1.0.0+1 \
 没有设置 `SHOREBIRD_TOKEN`。设置成 `sb_api_` 开头的 API Key 即可。
 
 **首次运行卡在下载**
-本基线写死 `github.com/shorebirdtech/flutter` 与 `download.shorebird.dev`，没有镜像变量；
-要换源需改上面“镜像”里列出的常量。
+默认拉取 `github.com/cyjaysong/loongbird_flutter` 与自托管网关 `https://api.loongbird.cyjay.fun`（未命中时 302 回源官方存储）。若网络受限或需切换自建实例，可设置 `LOONGBIRD_FLUTTER_GIT_URL` 与 `FLUTTER_STORAGE_BASE_URL`。
 
 **`loongbird upgrade` 在开发工作区不要用**
 它等价于 `git reset --hard @{upstream}`，会丢弃未提交改动，对 fork 没有意义
@@ -218,4 +216,4 @@ Dart 补丁在**冷启动**时加载：杀掉进程再启动一次。模拟器�
 
 - 控制面部署与 API：服务端仓库（同工作区的 `server/`）
 - 架构决策：`../docs/adr/`（协议兼容、fork 策略、无默认域名、环境变量前缀等）
-- 真机验收记录：`../docs/STATUS.md`、`../docs/ohos-code-push-status.md`
+- 当前状态与验收记录：`../docs/STATUS.md`
