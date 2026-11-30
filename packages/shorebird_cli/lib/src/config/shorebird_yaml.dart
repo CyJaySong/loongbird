@@ -54,6 +54,9 @@ class ShorebirdYaml {
   final Map<String, String>? flavors;
 
   /// The base url used to check for updates.
+  ///
+  /// Required for a self-hosted CLI: there is no built-in default, so a
+  /// project without it cannot talk to any control plane.
   final String? baseUrl;
 
   /// Whether or not to automatically update the app.

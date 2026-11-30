@@ -72,7 +72,6 @@ class AarPatcher extends Patcher {
     localArchive: patchArchive,
     releaseArchive: releaseArchive,
     archiveDiffer: const AndroidArchiveDiffer(),
-    allowAssetChanges: allowAssetDiffs,
     allowNativeChanges: allowNativeDiffs,
   );
 

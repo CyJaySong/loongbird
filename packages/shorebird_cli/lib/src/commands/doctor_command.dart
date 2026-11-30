@@ -162,7 +162,7 @@ Android Toolchain
     // Direct HTTP checks — avoids networkChecker.checkReachability which
     // logs to the terminal instead of returning structured data.
     final networkResults = await Future.wait(
-      NetworkChecker.urlsToCheck.map((url) async {
+      networkChecker.urlsToCheck.map((url) async {
         try {
           await httpClient.get(url);
           return {'url': '$url', 'reachable': true};

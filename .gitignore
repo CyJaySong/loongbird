@@ -16,3 +16,7 @@ bin/cache/
 # Misc
 .DS_Store
 .claude/
+
+# IDE
+.idea/
+*.iml

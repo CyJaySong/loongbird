@@ -7,6 +7,9 @@ import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/assets/asset_publisher.dart';
+import 'package:shorebird_cli/src/assets/built_assets.dart';
+import 'package:shorebird_cli/src/auth/auth.dart';
 import 'package:shorebird_cli/src/cache.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/commands/patch/patch.dart';
@@ -86,11 +89,6 @@ To target the latest release (e.g. the release that was most recently updated) u
       ..addFlag(
         'allow-native-diffs',
         help: allowNativeDiffsHelpText,
-        negatable: false,
-      )
-      ..addFlag(
-        'allow-asset-diffs',
-        help: allowAssetDiffsHelpText,
         negatable: false,
       )
       ..addOption(
@@ -174,9 +172,9 @@ Patch even if native code diffs are detected.
 NOTE: this is ${styleBold.wrap('not')} recommended. Native code changes cannot be included in a patch and attempting to do so can cause your app to crash or behave unexpectedly.''';
 
   /// Warning message for when asset diffs are detected.
-  static final allowAssetDiffsHelpText = '''
-Patch even if asset diffs are detected.
-NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be included in a patch can cause your app to behave unexpectedly.''';
+  //   static final allowAssetDiffsHelpText = '''
+  // Patch even if asset diffs are detected.
+  // NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be included in a patch can cause your app to behave unexpectedly.''';
 
   late final ResolvePatcher _resolvePatcher;
 
@@ -200,7 +198,7 @@ NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be incl
   bool get confirm => results['confirm'] == true;
 
   /// Whether to allow changes in assets (--allow-asset-diffs).
-  bool get allowAssetDiffs => results['allow-asset-diffs'] == true;
+  // bool get allowAssetDiffs => results['allow-asset-diffs'] == true;
 
   /// Whether to allow changes in native code (--allow-native-diffs).
   bool get allowNativeDiffs => results['allow-native-diffs'] == true;
@@ -564,7 +562,7 @@ Building patch with Flutter $flutterVersionString
 
         final baseMetadata = CreatePatchMetadata(
           releasePlatform: patcher.releaseType.releasePlatform,
-          usedIgnoreAssetChangesFlag: allowAssetDiffs,
+          usedIgnoreAssetChangesFlag: false,
           hasAssetChanges: diffStatus.hasAssetChanges,
           usedIgnoreNativeChangesFlag: allowNativeDiffs,
           hasNativeChanges: diffStatus.hasNativeChanges,
@@ -591,16 +589,71 @@ Building patch with Flutter $flutterVersionString
           baseMetadata,
         );
 
-        await patcher.uploadPatchArtifacts(
+        final patch = await patcher.uploadPatchArtifacts(
           appId: appId,
           releaseId: release.id,
           metadata: updateMetadata.toJson(),
           track: track,
           artifacts: patchArtifactBundles,
         );
+        await _publishAssetDelta(
+          patcher: patcher,
+          release: release,
+          patch: patch,
+          releaseArchive: releaseArchive,
+        );
       },
       values: {shorebirdEnvRef.overrideWith(() => releaseFlutterShorebirdEnv)},
     );
+  }
+
+  /// Uploads the asset delta of [patch] relative to the release baseline.
+  ///
+  /// The code patch already exists at this point, so a failure aborts the
+  /// command with a retry hint instead of failing silently.
+  Future<void> _publishAssetDelta({
+    required Patcher patcher,
+    required Release release,
+    required Patch patch,
+    required File releaseArchive,
+  }) async {
+    final platform = patcher.releaseType.releasePlatform.name;
+    final dir = findBuiltAssetsDirectory(platform);
+    if (dir == null) {
+      logger.detail('未找到 flutter_assets，跳过资源差量发布（$platform）');
+      return;
+    }
+    final publisher = AssetPublisher(
+      client: auth.client,
+      hostedUri: shorebirdEnv.hostedUri,
+      appId: appId,
+      assetsDir: dir,
+      keyRoot: dir.path,
+    );
+    try {
+      final result = await publisher.publishDeltaFromArchive(
+        releaseArchive: releaseArchive,
+        version: release.version,
+        platform: platform,
+        patchNumber: patch.number,
+      );
+      if (result.skipped) {
+        logger.info('资源与 release 基线一致，无需上传');
+      } else {
+        logger
+          ..success('资源差量：${result.changed} 个文件（补丁 #${patch.number}）')
+          ..detail('新上传 ${result.uploaded} 个，${formatBytes(result.bytes)}');
+      }
+    } on AssetPublishException catch (error) {
+      logger
+        ..err('资源差量发布失败：${error.message}')
+        ..err(
+          '补丁 #${patch.number} 已创建但资源未上传；修复后重新执行 '
+          'shorebird patch --release-version ${release.version} '
+          '（会创建新的补丁号）',
+        );
+      throw ProcessExit(ExitCode.software.code);
+    }
   }
 
   /// Prompts the user for the specific release to patch.

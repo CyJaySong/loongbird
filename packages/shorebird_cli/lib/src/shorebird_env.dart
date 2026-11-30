@@ -10,7 +10,6 @@ import 'package:shorebird_cli/src/config/shorebird_yaml.dart';
 import 'package:shorebird_cli/src/json_output.dart';
 import 'package:shorebird_cli/src/platform.dart';
 import 'package:shorebird_cli/src/shorebird_cli_command_runner.dart';
-import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
 
 /// Exception thrown when the Shorebird cache appears to be corrupted.
 ///
@@ -29,6 +28,43 @@ class CacheCorruptedException implements Exception {
       '$reason Your Shorebird installation may be corrupted. '
       "Try running 'shorebird cache clean' and retrying.";
 }
+
+/// Thrown when the CLI has no server it can talk to.
+///
+/// A self-hosted CLI must never guess a domain: guessing sends a project's
+/// traffic to a server its owner did not choose.
+class ServerNotConfiguredException implements Exception {
+  /// Creates a [ServerNotConfiguredException] for the given configuration key.
+  const ServerNotConfiguredException({
+    required this.envVar,
+    required this.yamlKey,
+    this.invalidValue,
+  });
+
+  /// The shorebird.yaml key that provides this setting.
+  final String yamlKey;
+
+  /// The environment variable that overrides it.
+  final String envVar;
+
+  /// The unusable value that was configured, when there was one.
+  final String? invalidValue;
+
+  @override
+  String toString() {
+    final header = invalidValue == null
+        ? 'No server is configured.'
+        : 'Invalid server URL "$invalidValue".';
+    return '$header Add "$yamlKey" to shorebird.yaml, or set the $envVar '
+        'environment variable, for example:\n\n'
+        '  $yamlKey: https://api.example.com\n\n'
+        'Running "shorebird init" writes it into a new project.';
+  }
+}
+
+/// The Shorebird auth service the CLI uses unless `AUTH_SERVICE_URL` names
+/// another.
+const defaultAuthServiceUrl = 'https://auth.shorebird.dev';
 
 /// A reference to a [ShorebirdEnv] instance.
 final shorebirdEnvRef = create(ShorebirdEnv.new);
@@ -259,9 +295,9 @@ class ShorebirdEnv {
 
   /// The base URL for the Shorebird auth service. Can be overridden with the
   /// `AUTH_SERVICE_URL` environment variable. Defaults to
-  /// `https://auth.shorebird.dev`.
+  /// [defaultAuthServiceUrl].
   Uri get authServiceUri => Uri.parse(
-    platform.environment['AUTH_SERVICE_URL'] ?? 'https://auth.shorebird.dev',
+    platform.environment['AUTH_SERVICE_URL'] ?? defaultAuthServiceUrl,
   );
 
   /// The expected JWT issuer for Shorebird-issued tokens. Can be overridden
@@ -271,19 +307,38 @@ class ShorebirdEnv {
       platform.environment['SHOREBIRD_JWT_ISSUER'] ??
       'https://auth.shorebird.dev';
 
-  /// The base URL for the Shorebird code push server that overrides the default
-  /// used by [CodePushClient]. If none is provided, [CodePushClient] will use
-  /// its default.
-  Uri? get hostedUri {
-    try {
-      final baseUrl =
-          platform.environment['SHOREBIRD_HOSTED_URL'] ??
-          getShorebirdYaml()?.baseUrl;
-      return baseUrl == null ? null : Uri.tryParse(baseUrl);
-    } on Exception {
-      return null;
+  /// Parses a configured server URL, explaining how to set it when missing.
+  Uri _requireServerUri(
+    String? configured, {
+    required String yamlKey,
+    required String envVar,
+  }) {
+    if (configured == null || configured.trim().isEmpty) {
+      throw ServerNotConfiguredException(yamlKey: yamlKey, envVar: envVar);
     }
+    final uri = Uri.tryParse(configured.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      throw ServerNotConfiguredException(
+        yamlKey: yamlKey,
+        envVar: envVar,
+        invalidValue: configured,
+      );
+    }
+    return uri;
   }
+
+  /// The code push server to talk to: `SHOREBIRD_HOSTED_URL` when set,
+  /// otherwise `base_url` from shorebird.yaml.
+  ///
+  /// There is deliberately no built-in default: a self-hosted CLI that
+  /// silently fell back to some domain would send a project's traffic to the
+  /// wrong server. Missing configuration is an error the user can fix, not a
+  /// request to somewhere else.
+  Uri get hostedUri => _requireServerUri(
+    platform.environment['SHOREBIRD_HOSTED_URL'] ?? getShorebirdYaml()?.baseUrl,
+    yamlKey: 'base_url',
+    envVar: 'SHOREBIRD_HOSTED_URL',
+  );
 
   /// Whether the CLI can accept user input via stdin.
   ///

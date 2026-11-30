@@ -89,7 +89,6 @@ class IosFrameworkPatcher extends Patcher with ApplePatcherMixin {
     localArchive: patchArchive,
     releaseArchive: releaseArchive,
     archiveDiffer: const AppleArchiveDiffer(),
-    allowAssetChanges: allowAssetDiffs,
     allowNativeChanges: allowNativeDiffs,
   );
 

@@ -261,7 +261,9 @@ void main() {
       when(
         () => shorebirdEnv.authServiceUri,
       ).thenReturn(Uri.parse('https://auth.shorebird.dev'));
-      when(() => shorebirdEnv.hostedUri).thenReturn(null);
+      when(
+        () => shorebirdEnv.hostedUri,
+      ).thenReturn(Uri.parse('https://api.shorebird.dev'));
 
       auth = buildAuth();
     });

@@ -147,6 +147,9 @@ environment:
       when(() => shorebirdEnv.pubspecContainsShorebirdYaml).thenReturn(false);
       when(() => shorebirdEnv.canAcceptUserInput).thenReturn(true);
       when(
+        () => shorebirdEnv.hostedUri,
+      ).thenReturn(Uri.parse('https://api.shorebird.dev'));
+      when(
         () => shorebirdValidator.validatePreconditions(
           checkUserIsAuthenticated: any(named: 'checkUserIsAuthenticated'),
         ),
@@ -757,6 +760,16 @@ Please make sure you are running "shorebird init" from within your Flutter proje
             any(
               that: contains('''
 app_id: ${appIds[0]}
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   internal: ${appIds[0]}
   stable: ${appIds[1]}'''),
@@ -821,6 +834,16 @@ flavors:
             any(
               that: contains('''
 app_id: ${appIds[0]}
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   development: ${appIds[0]}
   developmentInternal: ${appIds[1]}
@@ -895,6 +918,16 @@ flavors:
             any(
               that: contains('''
 app_id: ${appIds[0]}
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   development: ${appIds[0]}
   developmentInternal: ${appIds[1]}
@@ -968,6 +1001,16 @@ flavors:
             any(
               that: contains('''
 app_id: ${appIds[0]}
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   development: ${appIds[1]}
   developmentInternal: ${appIds[2]}
@@ -1043,6 +1086,16 @@ flavors:
             any(
               that: contains('''
 app_id: ${appIds[0]}
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   development: ${appIds[1]}
   developmentInternal: ${appIds[2]}
@@ -1120,6 +1173,16 @@ flavors:
             any(
               that: contains('''
 app_id: ${appIds[0]}
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   development: ${appIds[0]}
   developmentInternal: ${appIds[1]}
@@ -1214,6 +1277,16 @@ flavors:
             any(
               that: contains('''
 app_id: test-appId-1
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   dev: test-appId-1
   devInternal: test-appId-2
@@ -1328,6 +1401,16 @@ flavors:
               any(
                 that: contains('''
 app_id: test_app_id
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   dev: test-appId-dev
   prod: test-appId-prod'''),
@@ -1420,6 +1503,16 @@ flavors:
               any(
                 that: contains('''
 app_id: test_app_id
+
+# auto_update controls if Shorebird should automatically update in the background on launch.
+# If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
+# https://pub.dev/packages/shorebird_code_push
+# Uncomment the following line to disable automatic updates.
+# auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url: https://api.shorebird.dev
 flavors:
   a: test-appId-1
   b: test-appId-2

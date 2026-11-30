@@ -15,9 +15,9 @@ const String allowNativeDiffsHint =
     'Pass --allow-native-diffs to force this patch.';
 
 /// Hint shown when a user can bypass an asset-diff warning interactively.
-const String allowAssetDiffsHint =
-    'Warning: Asset changes will not be included in this patch. '
-    'Pass --allow-asset-diffs to force this patch.';
+// const String allowAssetDiffsHint =
+//     'Warning: Asset changes will not be included in this patch. '
+//     'Pass --allow-asset-diffs to force this patch.';
 
 /// {@template diff_status}
 /// Describes the types of changes that have been detected between a patch
@@ -60,7 +60,7 @@ class PatchDiffChecker {
     required File localArchive,
     required File releaseArchive,
     required ArchiveDiffer archiveDiffer,
-    required bool allowAssetChanges,
+    // required bool allowAssetChanges,
     required bool allowNativeChanges,
     bool confirmNativeChanges = true,
   }) async {
@@ -138,8 +138,8 @@ If you don't know why you're seeing this error, visit our troubleshooting page a
 
     if (status.hasAssetChanges) {
       logger
-        ..warn(
-          '''Your app contains asset changes, which will not be included in the patch.''',
+        ..info(
+          '''Your app contains asset changes; they will be uploaded as an asset delta and applied by the asset updater.''',
         )
         ..info(
           yellow.wrap(
@@ -156,26 +156,27 @@ If you don't know why you're seeing this error, visit our troubleshooting page a
         logger.info(diffs);
       }
 
-      logger.info(
-        yellow.wrap(
-          '''
-
-If you don't know why you're seeing this error, visit our troubleshooting page at ${assetChangesTroubleshootingUrl.toLink()}''',
-        ),
-      );
-
-      if (!allowAssetChanges) {
-        if (!shorebirdEnv.canAcceptUserInput) {
-          throw UnpatchableChangeException();
-        }
-
-        if (!logger.confirm(
-          'Continue anyway?',
-          hint: allowAssetDiffsHint,
-        )) {
-          throw UserCancelledException();
-        }
-      }
+      //       logger.info(
+      //         yellow.wrap(
+      //           '''
+      //
+      // If you don't know why you're seeing this error, visit our troubleshooting page at ${assetChangesTroubleshootingUrl.toLink()}''',
+      //         ),
+      //       );
+      //
+      //       if (!allowAssetChanges) {
+      //         if (!shorebirdEnv.canAcceptUserInput) {
+      //           logger.info(yellow.wrap(allowAssetDiffsHint));
+      //           throw UnpatchableChangeException();
+      //         }
+      //
+      //         if (!logger.confirm(
+      //           'Continue anyway?',
+      //           hint: allowAssetDiffsHint,
+      //         )) {
+      //           throw UserCancelledException();
+      //         }
+      //       }
     }
 
     return status;

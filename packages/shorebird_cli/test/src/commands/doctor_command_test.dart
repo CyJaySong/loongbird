@@ -101,6 +101,9 @@ void main() {
         () => shorebirdEnv.flutterRevision,
       ).thenReturn(shorebirdFlutterRevision);
       when(() => shorebirdEnv.logsDirectory).thenReturn(logsDirectory);
+      when(
+        () => shorebirdEnv.hostedUri,
+      ).thenReturn(Uri.parse('https://api.example.com'));
       when(() => doctor.initAndDoctorValidators).thenReturn([validator]);
       when(
         () => doctor.runValidators(any(), applyFixes: any(named: 'applyFixes')),
@@ -438,6 +441,10 @@ Android Toolchain
           (_) async => http.Response('', 200),
         );
         when(() => java.executable).thenReturn(null);
+        when(() => networkChecker.urlsToCheck).thenReturn([
+          Uri.parse('https://api.example.com'),
+          Uri.parse('https://storage.googleapis.com'),
+        ]);
         when(() => validator.canRunInCurrentContext()).thenReturn(true);
         when(() => validator.description).thenReturn('Test Validator');
         when(() => validator.validate()).thenAnswer((_) async => []);

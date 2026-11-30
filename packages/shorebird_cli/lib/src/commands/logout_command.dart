@@ -17,6 +17,13 @@ class LogoutCommand extends ShorebirdCommand {
 
   @override
   Future<int> run() async {
+    if (auth.isApiKeyOnly) {
+      logger.info(
+        'loongbird CLI supports API keys only; logout is not supported.',
+      );
+      return ExitCode.success.code;
+    }
+
     if (!auth.isAuthenticated) {
       logger.info('You are already logged out.');
       return ExitCode.success.code;

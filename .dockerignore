@@ -1,0 +1,9 @@
+# 构建上下文：只带源码，别把 2.8G 的引擎缓存发进 daemon。
+bin/cache
+build
+**/build
+.dart_tool
+**/.dart_tool
+.git
+.idea
+*.iml

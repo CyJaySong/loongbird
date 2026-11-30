@@ -135,14 +135,14 @@ More info: ${troubleshootingUrl.toLink()}.
   }
 
   /// Uploads the patch artifacts to the CodePush server.
-  Future<void> uploadPatchArtifacts({
+  Future<Patch> uploadPatchArtifacts({
     required String appId,
     required int releaseId,
     required Map<String, dynamic> metadata,
     required Map<Arch, PatchArtifactBundle> artifacts,
     required DeploymentTrack track,
-  }) async {
-    await codePushClientWrapper.publishPatch(
+  }) {
+    return codePushClientWrapper.publishPatch(
       appId: appId,
       releaseId: releaseId,
       metadata: metadata,
@@ -153,7 +153,7 @@ More info: ${troubleshootingUrl.toLink()}.
   }
 
   /// Whether to allow changes in assets (--allow-asset-diffs).
-  bool get allowAssetDiffs => argResults['allow-asset-diffs'] == true;
+  // bool get allowAssetDiffs => argResults['allow-asset-diffs'] == true;
 
   /// Whether to allow changes in native code (--allow-native-diffs).
   bool get allowNativeDiffs => argResults['allow-native-diffs'] == true;

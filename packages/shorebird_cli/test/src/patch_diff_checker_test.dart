@@ -113,7 +113,6 @@ void main() {
               localArchive: localArtifact,
               releaseArchive: releaseArtifact,
               archiveDiffer: archiveDiffer,
-              allowAssetChanges: false,
               allowNativeChanges: false,
             ),
           );
@@ -143,7 +142,6 @@ void main() {
               localArchive: localArtifact,
               releaseArchive: releaseArtifact,
               archiveDiffer: archiveDiffer,
-              allowAssetChanges: false,
               allowNativeChanges: false,
             ),
           );
@@ -159,7 +157,6 @@ void main() {
               localArchive: localArtifact,
               releaseArchive: releaseArtifact,
               archiveDiffer: archiveDiffer,
-              allowAssetChanges: false,
               allowNativeChanges: true,
             ),
           );
@@ -182,7 +179,6 @@ void main() {
                   localArchive: localArtifact,
                   releaseArchive: releaseArtifact,
                   archiveDiffer: archiveDiffer,
-                  allowAssetChanges: false,
                   allowNativeChanges: false,
                 ),
               ),
@@ -205,7 +201,6 @@ void main() {
                 localArchive: localArtifact,
                 releaseArchive: releaseArtifact,
                 archiveDiffer: archiveDiffer,
-                allowAssetChanges: false,
                 allowNativeChanges: false,
               ),
             ),
@@ -225,20 +220,20 @@ void main() {
           ).thenReturn(true);
         });
 
-        test('logs warning', () async {
+        test('explains that assets ship as a delta', () async {
           await runWithOverrides(
             () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
               localArchive: localArtifact,
               releaseArchive: releaseArtifact,
               archiveDiffer: archiveDiffer,
-              allowAssetChanges: false,
               allowNativeChanges: false,
             ),
           );
 
           verify(
-            () => logger.warn(
-              '''Your app contains asset changes, which will not be included in the patch.''',
+            () => logger.info(
+              'Your app contains asset changes; they will be uploaded as an '
+              'asset delta and applied by the asset updater.',
             ),
           ).called(1);
           verify(
@@ -252,86 +247,6 @@ void main() {
             () => logger.info(yellow.wrap(assetsDiffPrettyString)),
           ).called(1);
         });
-
-        test('prompts user if allowAssetChanges is false', () async {
-          await runWithOverrides(
-            () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
-              localArchive: localArtifact,
-              releaseArchive: releaseArtifact,
-              archiveDiffer: archiveDiffer,
-              allowAssetChanges: false,
-              allowNativeChanges: false,
-            ),
-          );
-
-          verify(
-            () => logger.confirm('Continue anyway?', hint: any(named: 'hint')),
-          ).called(1);
-        });
-
-        test('does not prompt user if allowAssetChanges is true', () async {
-          await runWithOverrides(
-            () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
-              localArchive: localArtifact,
-              releaseArchive: releaseArtifact,
-              archiveDiffer: archiveDiffer,
-              allowAssetChanges: true,
-              allowNativeChanges: false,
-            ),
-          );
-
-          verifyNever(
-            () => logger.confirm('Continue anyway?', hint: any(named: 'hint')),
-          );
-        });
-
-        test(
-          'throws UserCancelledException if user declines to continue',
-          () async {
-            when(
-              () => logger.confirm(any(), hint: any(named: 'hint')),
-            ).thenReturn(false);
-
-            await expectLater(
-              runWithOverrides(
-                () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
-                  localArchive: localArtifact,
-                  releaseArchive: releaseArtifact,
-                  archiveDiffer: archiveDiffer,
-                  allowAssetChanges: false,
-                  allowNativeChanges: false,
-                ),
-              ),
-              throwsA(isA<UserCancelledException>()),
-            );
-
-            verify(
-              () =>
-                  logger.confirm('Continue anyway?', hint: any(named: 'hint')),
-            ).called(1);
-          },
-        );
-
-        test('does not prompt when unable to accept user input', () async {
-          when(() => shorebirdEnv.canAcceptUserInput).thenReturn(false);
-
-          await expectLater(
-            () => runWithOverrides(
-              () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
-                localArchive: localArtifact,
-                releaseArchive: releaseArtifact,
-                archiveDiffer: archiveDiffer,
-                allowAssetChanges: false,
-                allowNativeChanges: false,
-              ),
-            ),
-            throwsA(isA<UnpatchableChangeException>()),
-          );
-
-          verifyNever(
-            () => logger.confirm(any(), hint: any(named: 'hint')),
-          );
-        });
       });
 
       test(
@@ -343,7 +258,6 @@ void main() {
                 localArchive: localArtifact,
                 releaseArchive: releaseArtifact,
                 archiveDiffer: archiveDiffer,
-                allowAssetChanges: false,
                 allowNativeChanges: false,
               ),
             ),

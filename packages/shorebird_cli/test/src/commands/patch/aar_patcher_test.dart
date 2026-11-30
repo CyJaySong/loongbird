@@ -249,7 +249,6 @@ void main() {
             localArchive: any(named: 'localArchive'),
             releaseArchive: any(named: 'releaseArchive'),
             archiveDiffer: any(named: 'archiveDiffer'),
-            allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
           ),
         ).thenAnswer((_) async => diffStatus);
@@ -269,7 +268,6 @@ void main() {
             localArchive: any(named: 'localArchive'),
             releaseArchive: any(named: 'releaseArchive'),
             archiveDiffer: any(named: 'archiveDiffer'),
-            allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
           ),
         ).called(1);

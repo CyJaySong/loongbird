@@ -67,7 +67,6 @@ class WindowsPatcher extends Patcher {
       localArchive: patchArchive,
       releaseArchive: releaseArchive,
       archiveDiffer: const WindowsArchiveDiffer(),
-      allowAssetChanges: allowAssetDiffs,
       allowNativeChanges: allowNativeDiffs,
     );
   }

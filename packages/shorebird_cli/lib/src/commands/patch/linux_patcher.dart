@@ -42,7 +42,6 @@ class LinuxPatcher extends Patcher {
       localArchive: patchArchive,
       releaseArchive: releaseArchive,
       archiveDiffer: const LinuxBundleDiffer(),
-      allowAssetChanges: allowAssetDiffs,
       allowNativeChanges: allowNativeDiffs,
     );
   }

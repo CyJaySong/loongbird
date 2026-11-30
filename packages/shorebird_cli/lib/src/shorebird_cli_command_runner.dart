@@ -71,6 +71,7 @@ class ShorebirdCliCommandRunner extends CompletionCommandRunner<int> {
       );
 
     addCommand(AccountCommand());
+    addCommand(AssetsCommand());
     addCommand(CacheCommand());
     addCommand(CreateCommand());
     addCommand(DoctorCommand());
@@ -84,6 +85,7 @@ class ShorebirdCliCommandRunner extends CompletionCommandRunner<int> {
     addCommand(PreviewCommand());
     addCommand(ReleaseCommand());
     addCommand(ReleasesCommand());
+    addCommand(RolloutCommand());
     addCommand(UpgradeCommand());
   }
 

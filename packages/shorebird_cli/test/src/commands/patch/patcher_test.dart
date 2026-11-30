@@ -206,6 +206,7 @@ void main() {
         const metadata = <String, String>{};
         const artifacts = <Arch, PatchArtifactBundle>{};
         const track = DeploymentTrack.stable;
+        const patch = Patch(id: 0, number: 1);
         final codePushClientWrapper = MockCodePushClientWrapper();
         when(
           () => codePushClientWrapper.publishPatch(
@@ -216,7 +217,7 @@ void main() {
             track: any(named: 'track'),
             patchArtifactBundles: any(named: 'patchArtifactBundles'),
           ),
-        ).thenAnswer((_) async {});
+        ).thenAnswer((_) async => patch);
         await runScoped(
           () async {
             await patcher.uploadPatchArtifacts(

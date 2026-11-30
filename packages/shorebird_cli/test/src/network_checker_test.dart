@@ -11,6 +11,7 @@ import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/http_client/http_client.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/network_checker.dart';
+import 'package:shorebird_cli/src/shorebird_env.dart';
 import 'package:test/test.dart';
 
 import 'fakes.dart';
@@ -24,6 +25,7 @@ void main() {
     late ShorebirdLogger logger;
     late Progress progress;
     late NetworkChecker networkChecker;
+    late ShorebirdEnv shorebirdEnv;
 
     R runWithOverrides<R>(R Function() body) {
       return runScoped(
@@ -33,6 +35,7 @@ void main() {
           codePushClientWrapperRef.overrideWith(() => codePushClientWrapper),
           httpClientRef.overrideWith(() => httpClient),
           loggerRef.overrideWith(() => logger),
+          shorebirdEnvRef.overrideWith(() => shorebirdEnv),
         },
       );
     }
@@ -48,8 +51,12 @@ void main() {
       httpClient = MockHttpClient();
       logger = MockShorebirdLogger();
       progress = MockProgress();
+      shorebirdEnv = MockShorebirdEnv();
 
       when(() => logger.progress(any())).thenReturn(progress);
+      when(
+        () => shorebirdEnv.hostedUri,
+      ).thenReturn(Uri.parse('https://api.shorebird.dev'));
 
       networkChecker = NetworkChecker();
     });
@@ -63,11 +70,12 @@ void main() {
         });
 
         test('logs reachability for each checked url', () async {
+          final urls = runWithOverrides(() => networkChecker.urlsToCheck);
           await runWithOverrides(networkChecker.checkReachability);
 
           verify(
             () => progress.complete(any(that: contains('OK'))),
-          ).called(NetworkChecker.urlsToCheck.length);
+          ).called(urls.length);
         });
       });
 
@@ -77,11 +85,12 @@ void main() {
         });
 
         test('logs reachability for each checked url', () async {
+          final urls = runWithOverrides(() => networkChecker.urlsToCheck);
           await runWithOverrides(networkChecker.checkReachability);
 
           verify(
             () => progress.fail(any(that: contains('unreachable'))),
-          ).called(NetworkChecker.urlsToCheck.length);
+          ).called(urls.length);
         });
       });
     });

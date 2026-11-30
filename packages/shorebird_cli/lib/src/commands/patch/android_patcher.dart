@@ -71,7 +71,6 @@ See more info about the issue ${link(uri: Uri.parse('https://github.com/shorebir
     localArchive: patchArchive,
     releaseArchive: releaseArchive,
     archiveDiffer: const AndroidArchiveDiffer(),
-    allowAssetChanges: allowAssetDiffs,
     allowNativeChanges: allowNativeDiffs,
   );
 

@@ -1,4 +1,5 @@
 export 'account/account.dart';
+export 'assets_command.dart';
 export 'cache/cache.dart';
 export 'create_command.dart';
 export 'doctor_command.dart';
@@ -12,4 +13,5 @@ export 'patches/patches.dart';
 export 'preview_command.dart';
 export 'release/release.dart';
 export 'releases/releases.dart';
+export 'rollout_command.dart';
 export 'upgrade_command.dart';
