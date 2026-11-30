@@ -7,6 +7,7 @@ extension ReleasePlatformExtensions on ReleasePlatform {
   String get displayName => switch (this) {
     ReleasePlatform.android => 'Android',
     ReleasePlatform.ios => 'iOS',
+    ReleasePlatform.ohos => 'HarmonyOS',
     ReleasePlatform.linux => 'Linux',
     ReleasePlatform.macos => 'macOS',
     ReleasePlatform.windows => 'Windows',

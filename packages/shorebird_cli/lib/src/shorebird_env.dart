@@ -134,6 +134,19 @@ class ShorebirdEnv {
     }
   }
 
+  /// Get the Shorebird OHOS Flutter revision (`loongbird-ohos-*` branch).
+  String get ohosFlutterRevision {
+    if (_flutterRevisionOverride != null) return _flutterRevisionOverride;
+    final file = File(
+      p.join(shorebirdRoot.path, 'bin', 'internal', 'flutter.ohos.version'),
+    );
+    try {
+      return file.readAsStringSync().trim();
+    } on FileSystemException {
+      throw CacheCorruptedException('Could not read ${file.path}.');
+    }
+  }
+
   /// Whether the project uses package:shorebird_code_push.
   bool get usesShorebirdCodePushPackage {
     final pubspec = getPubspecYaml();
@@ -192,6 +205,10 @@ class ShorebirdEnv {
   // TODO(eseidel): Make this not iOS specific.
   Directory get iosSupplementDirectory =>
       Directory(p.join(buildDirectory.path, 'ios', 'shorebird'));
+
+  /// Where OHOS link supplement files are stored (`build/ohos/shorebird`).
+  Directory get ohosSupplementDirectory =>
+      Directory(p.join(buildDirectory.path, 'ohos', 'shorebird'));
 
   /// The `shorebird.yaml` file for this project.
   File getShorebirdYamlFile({required Directory cwd}) {

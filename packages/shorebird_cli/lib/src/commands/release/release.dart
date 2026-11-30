@@ -6,6 +6,8 @@ export 'ios_framework_releaser.dart';
 export 'ios_releaser.dart';
 export 'linux_releaser.dart';
 export 'macos_releaser.dart';
+export 'ohos_har_releaser.dart';
+export 'ohos_releaser.dart';
 export 'release_command.dart';
 export 'releaser.dart';
 export 'windows_releaser.dart';

@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
+import 'package:shorebird_cli/src/platform/ohos/ohos_archive.dart';
 
 /// 一条待发布的资源。
 class AssetEntry {
@@ -79,28 +80,49 @@ class AssetPublisher {
 
   String get _patchPath => '/api/v1/apps/$appId/asset-patches';
 
-  /// 从 release artifact（apk/aab/ipa/xcarchive）里读出基线清单。
+  /// 从 release artifact（apk/aab/ipa/xcarchive/hap/app/har）里读出基线清单。
   ///
   /// 任何路径里包含 `flutter_assets/` 的条目都算资源，键取其后缀，
-  /// 因此 apk、aab（`base/assets/...`）与 ipa 共用同一套解析。
+  /// 因此 apk、aab（`base/assets/...`）、ipa 与 ohos hap/app/har 共用同一套解析。
   Future<Map<String, String>> readArchiveManifest(File releaseArchive) async {
-    final input = InputFileStream(releaseArchive.path);
-    try {
-      final archive = ZipDecoder().decodeStream(input);
-      final out = <String, String>{};
-      for (final file in archive) {
-        if (!file.isFile) continue;
-        final marker = file.name.indexOf('flutter_assets/');
-        if (marker < 0) continue;
-        final key = file.name.substring(marker + 'flutter_assets/'.length);
-        if (key.isEmpty || key.endsWith('/')) continue;
-        final content = file.content as List<int>;
-        out[key] = sha256.convert(content).toString();
+    Archive archive;
+    if (releaseArchive.path.endsWith('.hap') ||
+        releaseArchive.path.endsWith('.app') ||
+        releaseArchive.path.endsWith('.har')) {
+      archive = OhosArchiveUtils.decodePrimaryArchive(releaseArchive);
+    } else {
+      final input = InputFileStream(releaseArchive.path);
+      try {
+        archive = ZipDecoder().decodeStream(input);
+      } on Object {
+        // Signed OHOS `.hap`/`.app` temp downloads (no extension) or gzip `.har`
+        // archives fail strict ZipDecoder; fall back to OHOS archive decoder.
+        archive = OhosArchiveUtils.decodePrimaryArchive(releaseArchive);
+      } finally {
+        await input.close();
       }
-      return out;
-    } finally {
-      await input.close();
+      // If an extensionless OHOS `.app` bundle decoded cleanly as a zip wrapper
+      // containing inner `.hap` files (and no top-level flutter_assets/),
+      // unwrap the inner `.hap`.
+      final hasFlutterAssets = archive.files.any(
+        (f) => f.isFile && f.name.contains('flutter_assets/'),
+      );
+      if (!hasFlutterAssets &&
+          archive.files.any((f) => f.isFile && f.name.endsWith('.hap'))) {
+        archive = OhosArchiveUtils.decodePrimaryArchive(releaseArchive);
+      }
     }
+    final out = <String, String>{};
+    for (final file in archive) {
+      if (!file.isFile) continue;
+      final marker = file.name.indexOf('flutter_assets/');
+      if (marker < 0) continue;
+      final key = file.name.substring(marker + 'flutter_assets/'.length);
+      if (key.isEmpty || key.endsWith('/')) continue;
+      final content = file.content as List<int>;
+      out[key] = sha256.convert(content).toString();
+    }
+    return out;
   }
 
   /// 用已上传的 release artifact 作为基线，发布 [patchNumber] 的差量。

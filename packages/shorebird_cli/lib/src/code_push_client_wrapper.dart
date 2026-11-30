@@ -793,6 +793,38 @@ aar artifact already exists, continuing...''');
     createArtifactProgress.complete();
   }
 
+  /// Uploads a HarmonyOS release artifact (`.hap`, `.app`, or `.har`).
+  Future<void> createOhosReleaseArtifacts({
+    required String appId,
+    required int releaseId,
+    required String artifactPath,
+    required String arch,
+    required bool canSideload,
+  }) async {
+    final createArtifactProgress = logger.progress('Uploading artifacts');
+    final file = File(artifactPath);
+    try {
+      await codePushClient.createReleaseArtifact(
+        appId: appId,
+        releaseId: releaseId,
+        artifactPath: file.path,
+        arch: arch,
+        platform: ReleasePlatform.ohos,
+        hash: sha256.convert(await file.readAsBytes()).toString(),
+        canSideload: canSideload,
+        podfileLockHash: null,
+      );
+    } catch (error) {
+      _handleErrorAndExit(
+        error,
+        progress: createArtifactProgress,
+        message: 'Error uploading OHOS release artifact: $error',
+      );
+    }
+
+    createArtifactProgress.complete();
+  }
+
   /// Uploads a release .xcarchive, .app, and supplementary files to the
   /// Shorebird server.
   Future<void> createIosReleaseArtifacts({

@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:mason_logger/mason_logger.dart';
-import 'package:path/path.dart' as p;
 import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
@@ -272,6 +272,20 @@ NOTE: this is ${styleBold.wrap('not')} recommended. Native code changes cannot b
           flavor: flavor,
           target: target,
         );
+      case ReleaseType.ohos:
+        return OhosPatcher(
+          argResults: results,
+          argParser: argParser,
+          flavor: flavor,
+          target: target,
+        );
+      case ReleaseType.ohosHar:
+        return OhosHarPatcher(
+          argResults: results,
+          argParser: argParser,
+          flavor: flavor,
+          target: target,
+        );
       case ReleaseType.linux:
         return LinuxPatcher(
           argParser: argParser,
@@ -376,7 +390,10 @@ Building with Flutter $flutterVersionString to determine the release version...
     assertReleaseIsActive(release: release, patcher: patcher);
 
     try {
-      await shorebirdFlutter.installRevision(revision: release.flutterRevision);
+      await shorebirdFlutter.installRevision(
+        revision: release.flutterRevision,
+        isOhos: releasePlatform == ReleasePlatform.ohos,
+      );
     } on Exception {
       throw ProcessExit(ExitCode.software.code);
     }

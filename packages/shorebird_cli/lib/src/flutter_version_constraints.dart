@@ -6,6 +6,13 @@ import 'package:pub_semver/pub_semver.dart';
 /// Flutter engine changes that were first available in this version.
 final minimumSupportedIosFlutterVersion = Version(3, 22, 2);
 
+/// The minimum allowed Flutter version for HarmonyOS releases and patches.
+///
+/// Ohos code push support requires Flutter engine changes that were first
+/// available in this version.
+final minimumSupportedOhosFlutterVersion = Version(3, 44, 9);
+
+
 /// The minimum allowed Flutter version for creating macOS releases.
 ///
 /// macOS code push support was introduced later than iOS and requires

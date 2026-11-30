@@ -42,6 +42,33 @@ Iterable<String> _candidates(String platform) sync* {
         'flutter_assets',
       );
     case 'ios':
+      final archiveRoot = Directory(p.join('build', 'ios', 'archive'));
+      if (archiveRoot.existsSync()) {
+        final archives = archiveRoot
+            .listSync()
+            .whereType<Directory>()
+            .where((d) => d.path.endsWith('.xcarchive'))
+            .toList()
+          ..sort(
+            (a, b) =>
+                b.statSync().modified.compareTo(a.statSync().modified),
+          );
+        for (final archive in archives) {
+          final appsDir = Directory(
+            p.join(archive.path, 'Products', 'Applications'),
+          );
+          if (!appsDir.existsSync()) continue;
+          for (final app in appsDir.listSync().whereType<Directory>()) {
+            if (!app.path.endsWith('.app')) continue;
+            yield p.join(
+              app.path,
+              'Frameworks',
+              'App.framework',
+              'flutter_assets',
+            );
+          }
+        }
+      }
       yield p.join(
         'build',
         'ios',
@@ -77,25 +104,58 @@ Iterable<String> _candidates(String platform) sync* {
           );
         }
       }
+    case 'ohos':
+      yield p.join(
+        'ohos',
+        'entry',
+        'src',
+        'main',
+        'resources',
+        'rawfile',
+        'flutter_assets',
+      );
+      yield p.join('build', 'ohos', 'flutter_assets');
+      yield p.join(
+        '.ohos',
+        'flutter_module',
+        'src',
+        'main',
+        'resources',
+        'rawfile',
+        'flutter_assets',
+      );
+      yield p.join(
+        'ohos',
+        'flutter_module',
+        'src',
+        'main',
+        'resources',
+        'rawfile',
+        'flutter_assets',
+      );
     case 'linux':
-      yield p.join(
-        'build',
-        'linux',
-        'x64',
-        'release',
-        'bundle',
-        'data',
-        'flutter_assets',
-      );
+      for (final arch in const ['x64', 'arm64']) {
+        yield p.join(
+          'build',
+          'linux',
+          arch,
+          'release',
+          'bundle',
+          'data',
+          'flutter_assets',
+        );
+      }
     case 'windows':
-      yield p.join(
-        'build',
-        'windows',
-        'x64',
-        'runner',
-        'Release',
-        'data',
-        'flutter_assets',
-      );
+      for (final arch in const ['x64', 'arm64']) {
+        yield p.join(
+          'build',
+          'windows',
+          arch,
+          'runner',
+          'Release',
+          'data',
+          'flutter_assets',
+        );
+      }
   }
 }

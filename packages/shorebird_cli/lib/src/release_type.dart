@@ -13,6 +13,12 @@ enum ReleaseType {
   /// A full Flutter iOS app.
   ios,
 
+  /// A full Flutter HarmonyOS (OHOS) app (`.hap` or `.app`).
+  ohos,
+
+  /// A HarmonyOS (OHOS) Add-to-App Flutter module (`.har`).
+  ohosHar,
+
   /// A full Flutter Linux app.
   linux,
 
@@ -34,6 +40,10 @@ enum ReleaseType {
         return 'android';
       case ReleaseType.ios:
         return 'ios';
+      case ReleaseType.ohos:
+        return 'ohos';
+      case ReleaseType.ohosHar:
+        return 'ohos-har';
       case ReleaseType.iosFramework:
         return 'ios-framework';
       case ReleaseType.linux:
@@ -56,6 +66,9 @@ enum ReleaseType {
         return ReleasePlatform.ios;
       case ReleaseType.iosFramework:
         return ReleasePlatform.ios;
+      case ReleaseType.ohos:
+      case ReleaseType.ohosHar:
+        return ReleasePlatform.ohos;
       case ReleaseType.linux:
         return ReleasePlatform.linux;
       case ReleaseType.macos:
