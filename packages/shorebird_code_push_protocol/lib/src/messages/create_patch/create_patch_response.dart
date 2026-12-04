@@ -20,6 +20,7 @@ class CreatePatchResponse {
   const CreatePatchResponse({
     required this.id,
     required this.number,
+    this.supportsAssets = false,
   });
 
   /// Converts a `Map<String, dynamic>` to a [CreatePatchResponse].
@@ -30,6 +31,7 @@ class CreatePatchResponse {
       () => CreatePatchResponse(
         id: json['id'] as int,
         number: json['number'] as int,
+        supportsAssets: (json['supports_assets'] as bool?) ?? false,
       ),
     );
   }
@@ -49,11 +51,15 @@ class CreatePatchResponse {
   /// The patch number. A larger number equates to a newer patch.
   final int number;
 
+  /// Whether over-the-air Flutter asset patching is enabled for this patch's release.
+  final bool supportsAssets;
+
   /// Converts a [CreatePatchResponse] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'number': number,
+      'supports_assets': supportsAssets,
     };
   }
 
@@ -61,6 +67,7 @@ class CreatePatchResponse {
   int get hashCode => Object.hashAll([
     id,
     number,
+    supportsAssets,
   ]);
 
   @override
@@ -68,6 +75,7 @@ class CreatePatchResponse {
     if (identical(this, other)) return true;
     return other is CreatePatchResponse &&
         id == other.id &&
-        number == other.number;
+        number == other.number &&
+        supportsAssets == other.supportsAssets;
   }
 }

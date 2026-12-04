@@ -317,6 +317,66 @@ void main() {
         ).called(1);
         verifyNever(() => releaser.buildReleaseArtifacts());
       });
+
+      test(
+        'allows appending missing per-arch artifact to active release',
+        () async {
+          final activeLinuxRelease = Release(
+            id: 1,
+            appId: appId,
+            version: releaseVersion,
+            flutterRevision: flutterRevision,
+            flutterVersion: flutterVersion.toString(),
+            displayName: '1.2.3+1',
+            platformStatuses: const {
+              ReleasePlatform.linux: ReleaseStatus.active,
+            },
+            createdAt: DateTime(2023),
+            updatedAt: DateTime(2023),
+          );
+          when(() => releaser.releaseType).thenReturn(ReleaseType.linux);
+          when(
+            () => releaser.perArchReleaseArtifactArch,
+          ).thenReturn('bundle_arm64');
+          when(
+            () => codePushClientWrapper.maybeGetRelease(
+              appId: appId,
+              releaseVersion: releaseVersion,
+            ),
+          ).thenAnswer((_) async => activeLinuxRelease);
+          when(
+            () => codePushClientWrapper.maybeGetReleaseArtifact(
+              appId: appId,
+              releaseId: activeLinuxRelease.id,
+              arch: 'bundle_arm64',
+              platform: ReleasePlatform.linux,
+            ),
+          ).thenAnswer((_) async => null);
+
+          final exitCode = await runWithOverrides(command.run);
+          expect(exitCode, equals(ExitCode.success.code));
+          verifyNever(
+            () => codePushClientWrapper.ensureReleaseIsNotActive(
+              release: any(named: 'release'),
+              platform: any(named: 'platform'),
+            ),
+          );
+          verifyNever(
+            () => codePushClientWrapper.updateReleaseStatus(
+              appId: appId,
+              releaseId: activeLinuxRelease.id,
+              platform: ReleasePlatform.linux,
+              status: ReleaseStatus.draft,
+            ),
+          );
+          verify(
+            () => releaser.uploadReleaseArtifacts(
+              release: activeLinuxRelease,
+              appId: appId,
+            ),
+          ).called(1);
+        },
+      );
     });
 
     test('executes commands in order, completes successfully', () async {

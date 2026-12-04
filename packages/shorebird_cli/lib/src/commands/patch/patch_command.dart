@@ -1,12 +1,14 @@
 import 'dart:io';
 
 import 'package:mason_logger/mason_logger.dart';
-import 'package:path/path.dart' as p;
 import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_extractor.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/cache.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/commands/patch/patch.dart';
@@ -89,9 +91,10 @@ To target the latest release (e.g. the release that was most recently updated) u
         negatable: false,
       )
       ..addFlag(
-        'allow-asset-diffs',
-        help: allowAssetDiffsHelpText,
-        negatable: false,
+        'assets',
+        defaultsTo: true,
+        hide: true,
+        help: 'Whether to bundle changed Flutter assets into this patch.',
       )
       ..addOption(
         'track',
@@ -174,9 +177,9 @@ Patch even if native code diffs are detected.
 NOTE: this is ${styleBold.wrap('not')} recommended. Native code changes cannot be included in a patch and attempting to do so can cause your app to crash or behave unexpectedly.''';
 
   /// Warning message for when asset diffs are detected.
-  static final allowAssetDiffsHelpText = '''
-Patch even if asset diffs are detected.
-NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be included in a patch can cause your app to behave unexpectedly.''';
+  //   static final allowAssetDiffsHelpText = '''
+  // Patch even if asset diffs are detected.
+  // NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be included in a patch can cause your app to behave unexpectedly.''';
 
   late final ResolvePatcher _resolvePatcher;
 
@@ -200,7 +203,7 @@ NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be incl
   bool get confirm => results['confirm'] == true;
 
   /// Whether to allow changes in assets (--allow-asset-diffs).
-  bool get allowAssetDiffs => results['allow-asset-diffs'] == true;
+  // bool get allowAssetDiffs => results['allow-asset-diffs'] == true;
 
   /// Whether to allow changes in native code (--allow-native-diffs).
   bool get allowNativeDiffs => results['allow-native-diffs'] == true;
@@ -269,6 +272,20 @@ NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be incl
         );
       case ReleaseType.iosFramework:
         return IosFrameworkPatcher(
+          argResults: results,
+          argParser: argParser,
+          flavor: flavor,
+          target: target,
+        );
+      case ReleaseType.ohos:
+        return OhosPatcher(
+          argResults: results,
+          argParser: argParser,
+          flavor: flavor,
+          target: target,
+        );
+      case ReleaseType.ohosHar:
+        return OhosHarPatcher(
           argResults: results,
           argParser: argParser,
           flavor: flavor,
@@ -378,7 +395,10 @@ Building with Flutter $flutterVersionString to determine the release version...
     assertReleaseIsActive(release: release, patcher: patcher);
 
     try {
-      await shorebirdFlutter.installRevision(revision: release.flutterRevision);
+      await shorebirdFlutter.installRevision(
+        revision: release.flutterRevision,
+        isOhos: releasePlatform == ReleasePlatform.ohos,
+      );
     } on Exception {
       throw ProcessExit(ExitCode.software.code);
     }
@@ -528,12 +548,36 @@ Building patch with Flutter $flutterVersionString
           );
         }
 
+        final shouldBundleAssets =
+            release.supportsAssets &&
+            AssetExtractor.supportsReleaseType(patcher.releaseType) &&
+            results['assets'] == true;
+        patcher.bundleAssets = shouldBundleAssets;
+
         final diffStatus = await assertUnpatchableDiffs(
           releaseArtifact: releaseArtifact,
           releaseArchive: releaseArchive,
           patchArchive: patchArtifactFile!,
           patcher: patcher,
         );
+        final assetPlan = shouldBundleAssets
+            ? await _planAssets(
+                patcher: patcher,
+                releaseArchive: releaseArchive,
+                patchArchive: patchArtifactFile!,
+              )
+            : null;
+        if (assetPlan != null && assetPlan.exceedsMaxBytes) {
+          logger
+            ..err(
+              formatAssetLimitExceededMessage(
+                totalBytes: assetPlan.totalBytes,
+                maxBytes: assetPlan.maxBytes,
+              ),
+            )
+            ..info(assetLimitExceededHint);
+          throw ProcessExit(ExitCode.software.code);
+        }
         final patchArtifactBundles = await patcher.createPatchArtifacts(
           appId: appId,
           releaseId: release.id,
@@ -543,6 +587,13 @@ Building patch with Flutter $flutterVersionString
 
         final dryRun = results['dry-run'] == true;
         if (dryRun) {
+          if (assetPlan != null) {
+            logger.info(
+              'Assets: ${assetPlan.entries.length} changed '
+              '(${formatBytes(assetPlan.totalBytes)} / '
+              '${formatBytes(assetPlan.maxBytes)}).',
+            );
+          }
           logger
             ..info('No issues detected.')
             ..info('The server may enforce additional checks.');
@@ -554,6 +605,7 @@ Building patch with Flutter $flutterVersionString
           releaseVersion: release.version,
           patcher: patcher,
           patchArtifactBundles: patchArtifactBundles,
+          assetPlan: assetPlan,
         );
 
         // Write the build-trace summary after all compile/link work has
@@ -564,7 +616,7 @@ Building patch with Flutter $flutterVersionString
 
         final baseMetadata = CreatePatchMetadata(
           releasePlatform: patcher.releaseType.releasePlatform,
-          usedIgnoreAssetChangesFlag: allowAssetDiffs,
+          usedIgnoreAssetChangesFlag: results['assets'] == false,
           hasAssetChanges: diffStatus.hasAssetChanges,
           usedIgnoreNativeChangesFlag: allowNativeDiffs,
           hasNativeChanges: diffStatus.hasNativeChanges,
@@ -597,10 +649,45 @@ Building patch with Flutter $flutterVersionString
           metadata: updateMetadata.toJson(),
           track: track,
           artifacts: patchArtifactBundles,
+          assetPlan: assetPlan,
         );
       },
       values: {shorebirdEnvRef.overrideWith(() => releaseFlutterShorebirdEnv)},
     );
+  }
+
+  Future<AssetPatchPlan?> _planAssets({
+    required Patcher patcher,
+    required File releaseArchive,
+    required File patchArchive,
+  }) async {
+    final releaseAssets = await assetExtractor.extractFlutterAssets(
+      archive: releaseArchive,
+      releaseType: patcher.releaseType,
+    );
+    final patchAssets = await assetExtractor.extractFlutterAssets(
+      archive: patchArchive,
+      releaseType: patcher.releaseType,
+    );
+    final plan = assetPatchPlanner.plan(
+      releaseAssets: releaseAssets,
+      patchAssets: patchAssets,
+    );
+    if (plan.poisonKeys.isNotEmpty) {
+      logger.warn(
+        'Your app contains changes to Flutter asset registry file(s) '
+        '(${plan.poisonKeys.join(', ')}), which cannot be overridden by a '
+        'patch. Adding or removing declared assets/fonts requires a new '
+        'release.',
+      );
+      if (shorebirdEnv.canAcceptUserInput && !confirm) {
+        if (!logger.confirm('Would you like to continue?')) {
+          throw ProcessExit(ExitCode.success.code);
+        }
+      }
+    }
+    if (plan.entries.isEmpty) return null;
+    return plan;
   }
 
   /// Prompts the user for the specific release to patch.
@@ -688,6 +775,7 @@ Please re-run the release command for this version or create a new release.''');
     required String releaseVersion,
     required Patcher patcher,
     required Map<Arch, PatchArtifactBundle> patchArtifactBundles,
+    AssetPatchPlan? assetPlan,
   }) async {
     final archMetadata = patchArtifactBundles.keys.map((arch) {
       final size = formatBytes(patchArtifactBundles[arch]!.size);
@@ -724,11 +812,16 @@ Please re-run the release command for this version or create a new release.''');
       throw ProcessExit(ExitCode.software.code);
     }
 
+    final assetSummary = assetPlan == null
+        ? null
+        : '${assetPlan.entries.length} changed '
+              '(${formatBytes(assetPlan.totalBytes)})';
     final summary = [
       '''📱 App: ${lightCyan.wrap(app.displayName)} ${lightCyan.wrap('(${app.appId})')}''',
       if (flavor != null) '🍧 Flavor: ${lightCyan.wrap(flavor)}',
       '📦 Release Version: ${lightCyan.wrap(releaseVersion)}',
       '''🕹️  Platform: ${lightCyan.wrap(patcher.releaseType.releasePlatform.displayName)} ${lightCyan.wrap('[${archMetadata.join(', ')}]')}''',
+      if (assetSummary != null) '🖼️  Assets: ${lightCyan.wrap(assetSummary)}',
       trackSummary,
       if (linkPercentage != null &&
           linkPercentage < Patcher.linkPercentageWarningThreshold)

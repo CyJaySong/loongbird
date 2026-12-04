@@ -18,6 +18,7 @@ import 'package:shorebird_cli/src/executables/devicectl/apple_device.dart';
 import 'package:shorebird_cli/src/executables/executables.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/platform.dart';
+import 'package:shorebird_cli/src/platform/ohos/ohos_archive.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/release_chooser.dart';
 import 'package:shorebird_cli/src/shorebird_command.dart';
@@ -274,6 +275,12 @@ This is only applicable when previewing Android releases.''',
         deviceId: deviceId,
         track: track,
       ),
+      ReleasePlatform.ohos => installAndLaunchOhos(
+        appId: appId,
+        release: release,
+        deviceId: deviceId,
+        track: track,
+      ),
       ReleasePlatform.linux => installAndLaunchLinux(
         appId: appId,
         release: release,
@@ -348,7 +355,7 @@ This is only applicable when previewing Android releases.''',
       releaseArtifact = await codePushClientWrapper.getReleaseArtifact(
         appId: appId,
         releaseId: release.id,
-        arch: 'bundle',
+        arch: currentLinuxReleaseArtifactArch,
         platform: platform,
       );
     } on Exception catch (e, s) {
@@ -423,7 +430,7 @@ This is only applicable when previewing Android releases.''',
       releaseExeArtifact = await codePushClientWrapper.getReleaseArtifact(
         appId: appId,
         releaseId: release.id,
-        arch: primaryWindowsReleaseArtifactArch,
+        arch: currentWindowsReleaseArtifactArch,
         platform: platform,
       );
     } on Exception catch (e, s) {
@@ -884,6 +891,85 @@ Skipping the ios-deploy fallback because it does not support iOS 17 or later.'''
     } on Exception catch (error, stackTrace) {
       logger.detail('Error launching app. $error $stackTrace');
       return ExitCode.software.code;
+    }
+  }
+
+  /// Installs and launches the release on HarmonyOS (OHOS) via `hdc`.
+  Future<int> installAndLaunchOhos({
+    required String appId,
+    required Release release,
+    required DeploymentTrack track,
+    String? deviceId,
+  }) async {
+    const platform = ReleasePlatform.ohos;
+    final downloadArtifactProgress = logger.progress(
+      'Downloading ${platform.displayName} release',
+    );
+    final File artifactFile;
+    try {
+      final artifact = await codePushClientWrapper.getReleaseArtifact(
+        appId: appId,
+        releaseId: release.id,
+        arch: Arch.arm64.arch,
+        platform: platform,
+      );
+      artifactFile = await artifactManager.downloadFile(
+        Uri.parse(artifact.url),
+      );
+      downloadArtifactProgress.complete();
+    } on Exception catch (error) {
+      downloadArtifactProgress.fail('$error');
+      return ExitCode.software.code;
+    }
+
+    final tempDir = Directory.systemTemp.createTempSync('loongbird_ohos_prev_');
+    try {
+      final hapFile = OhosArchiveUtils.extractHapForInstall(
+        artifactFile,
+        into: tempDir,
+      );
+      final metadata = OhosArchiveUtils.extractModuleMetadata(hapFile);
+      final targetArgs = deviceId != null ? ['-t', deviceId] : <String>[];
+
+      final installProgress = logger.progress('Installing HAP on device');
+      final installResult = await process.run('hdc', [
+        ...targetArgs,
+        'install',
+        '-r',
+        hapFile.path,
+      ]);
+      if (installResult.exitCode != ExitCode.success.code) {
+        installProgress.fail('Failed to install HAP: ${installResult.stderr}');
+        return ExitCode.software.code;
+      }
+      installProgress.complete();
+
+      final launchProgress = logger.progress(
+        'Launching ${metadata.bundleName}',
+      );
+      final launchResult = await process.run('hdc', [
+        ...targetArgs,
+        'shell',
+        'aa',
+        'start',
+        '-a',
+        'EntryAbility',
+        '-b',
+        metadata.bundleName,
+      ]);
+      if (launchResult.exitCode != ExitCode.success.code) {
+        launchProgress.fail('Failed to launch app: ${launchResult.stderr}');
+        return ExitCode.software.code;
+      }
+      launchProgress.complete();
+      return ExitCode.success.code;
+    } on Exception catch (error) {
+      logger.err('Error previewing OHOS release: $error');
+      return ExitCode.software.code;
+    } finally {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
     }
   }
 

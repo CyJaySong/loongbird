@@ -39,6 +39,7 @@ void main() {
       logger = MockShorebirdLogger();
 
       when(() => auth.isAuthenticated).thenReturn(false);
+      when(() => auth.isApiKeyOnly).thenReturn(false);
       when(() => auth.client).thenReturn(httpClient);
       when(
         () => auth.credentialsFilePath,
@@ -58,6 +59,35 @@ void main() {
       expect(command.description, 'Login as a new Shorebird user.');
     });
 
+    test('exits with code 0 when an API key is configured', () async {
+      when(() => auth.isApiKeyOnly).thenReturn(true);
+      when(() => auth.isAuthenticated).thenReturn(true);
+
+      final result = await runWithOverrides(command.run);
+
+      expect(result, equals(ExitCode.success.code));
+      verify(
+        () => logger.info(
+          'Authenticated with an API key (SHOREBIRD_TOKEN).',
+        ),
+      ).called(1);
+      verifyNever(() => auth.login(prompt: any(named: 'prompt')));
+    });
+
+    test('exits with code 0 and explains how to set an API key', () async {
+      when(() => auth.isApiKeyOnly).thenReturn(true);
+      when(() => auth.isAuthenticated).thenReturn(false);
+
+      final result = await runWithOverrides(command.run);
+
+      expect(result, equals(ExitCode.success.code));
+      verify(
+        () => logger.info(
+          'This CLI authenticates with API keys only. '
+          'Set SHOREBIRD_TOKEN to a Shorebird API key.',
+        ),
+      ).called(1);
+    });
     group('when user is already logged in', () {
       setUp(() {
         when(() => auth.isAuthenticated).thenReturn(true);

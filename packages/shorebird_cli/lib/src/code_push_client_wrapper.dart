@@ -1,6 +1,7 @@
 // cspell:words endtemplate pubspec sideloadable bryanoltman archs sideload
 // cspell:words xcarchive codesigned xcframework
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
@@ -13,9 +14,11 @@ import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/archive/directory_archive.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/auth/auth.dart';
 import 'package:shorebird_cli/src/deployment_track.dart';
 import 'package:shorebird_cli/src/executables/executables.dart';
+import 'package:shorebird_cli/src/formatters/formatters.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
@@ -24,6 +27,22 @@ import 'package:shorebird_cli/src/shorebird_web_console.dart';
 import 'package:shorebird_cli/src/third_party/flutter_tools/lib/flutter_tools.dart';
 import 'package:shorebird_cli/src/version.dart';
 import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
+
+/// The server's error code when a patch's changed asset bytes exceed the limit.
+const patchAssetLimitExceededCode = 'patch_asset_limit_exceeded';
+
+/// Hint shown when changed Flutter assets exceed the per-patch byte cap.
+const assetLimitExceededHint =
+    'Pass --no-assets to publish code changes without assets.';
+
+/// Formats the error message when changed assets exceed the per-patch byte cap.
+String formatAssetLimitExceededMessage({
+  required int totalBytes,
+  required int maxBytes,
+}) =>
+    'Changed Flutter assets are $totalBytes bytes '
+    '(${formatBytes(totalBytes)}), which exceeds the $maxBytes bytes '
+    '(${formatBytes(maxBytes)}) per-patch limit.';
 
 /// {@template patch_artifact_bundle}
 /// Metadata about a patch artifact that we are about to upload.
@@ -604,8 +623,10 @@ aab artifact already exists, continuing...''');
     required int releaseId,
     required String projectRoot,
     required String releaseZipPath,
+    String? arch,
   }) async {
     final createArtifactProgress = logger.progress('Uploading artifacts');
+    final artifactArch = arch ?? currentWindowsReleaseArtifactArch;
 
     try {
       // logger.detail('Uploading artifact for $aabPath');
@@ -613,7 +634,7 @@ aab artifact already exists, continuing...''');
         appId: appId,
         releaseId: releaseId,
         artifactPath: releaseZipPath,
-        arch: primaryWindowsReleaseArtifactArch,
+        arch: artifactArch,
         platform: ReleasePlatform.windows,
         hash: sha256
             .convert(await File(releaseZipPath).readAsBytes())
@@ -733,15 +754,17 @@ aar artifact already exists, continuing...''');
     required String appId,
     required int releaseId,
     required Directory bundle,
+    String? arch,
   }) async {
     final createArtifactProgress = logger.progress('Uploading artifacts');
     final zippedBundle = await Directory(bundle.path).zipToTempFile();
+    final artifactArch = arch ?? currentLinuxReleaseArtifactArch;
     try {
       await codePushClient.createReleaseArtifact(
         appId: appId,
         releaseId: releaseId,
         artifactPath: zippedBundle.path,
-        arch: primaryLinuxReleaseArtifactArch,
+        arch: artifactArch,
         platform: ReleasePlatform.linux,
         hash: sha256.convert(await zippedBundle.readAsBytes()).toString(),
         canSideload: true,
@@ -787,6 +810,38 @@ aar artifact already exists, continuing...''');
         error,
         progress: createArtifactProgress,
         message: 'Error uploading app: $error',
+      );
+    }
+
+    createArtifactProgress.complete();
+  }
+
+  /// Uploads a HarmonyOS release artifact (`.hap`, `.app`, or `.har`).
+  Future<void> createOhosReleaseArtifacts({
+    required String appId,
+    required int releaseId,
+    required String artifactPath,
+    required String arch,
+    required bool canSideload,
+  }) async {
+    final createArtifactProgress = logger.progress('Uploading artifacts');
+    final file = File(artifactPath);
+    try {
+      await codePushClient.createReleaseArtifact(
+        appId: appId,
+        releaseId: releaseId,
+        artifactPath: file.path,
+        arch: arch,
+        platform: ReleasePlatform.ohos,
+        hash: sha256.convert(await file.readAsBytes()).toString(),
+        canSideload: canSideload,
+        podfileLockHash: null,
+      );
+    } catch (error) {
+      _handleErrorAndExit(
+        error,
+        progress: createArtifactProgress,
+        message: 'Error uploading OHOS release artifact: $error',
       );
     }
 
@@ -996,16 +1051,111 @@ aar artifact already exists, continuing...''');
     }
   }
 
+  /// Uploads changed asset blobs for [patchId] and commits the asset manifest.
+  ///
+  /// Must run before [promotePatch] so devices on the target track never see
+  /// code without its assets.
+  @visibleForTesting
+  Future<void> uploadAndCommitPatchAssets({
+    required String appId,
+    required int patchId,
+    required AssetPatchPlan assetPlan,
+    Future<String?> Function(String hash)? signManifestHash,
+  }) async {
+    final progress = logger.progress('Uploading patch assets');
+    final tempDir = Directory.systemTemp.createTempSync();
+    try {
+      final uploads = await codePushClient.createPatchAssetUploads(
+        appId: appId,
+        patchId: patchId,
+        blobs: [
+          for (final blob in assetPlan.blobs)
+            PatchAssetBlobUploadRequest(hash: blob.sha256, size: blob.size),
+        ],
+      );
+      final blobsByHash = {
+        for (final blob in assetPlan.blobs) blob.sha256: blob,
+      };
+      for (final upload in uploads.uploads) {
+        final blob = blobsByHash[upload.hash];
+        if (blob == null) continue;
+        final file = File(p.join(tempDir.path, blob.sha256))
+          ..writeAsBytesSync(blob.bytes);
+        await codePushClient.uploadPatchAssetBlob(
+          upload: upload,
+          path: file.path,
+        );
+      }
+      final assets = {
+        for (final MapEntry(:key, :value) in assetPlan.entries.entries)
+          key: PatchAssetManifestEntry(
+            hash: value.sha256,
+            size: value.size,
+            encoding: 'whole',
+          ),
+      };
+      final hashSignature = signManifestHash == null
+          ? null
+          : await signManifestHash(_canonicalAssetManifestHash(assets));
+      await codePushClient.commitPatchAssets(
+        appId: appId,
+        patchId: patchId,
+        assets: assets,
+        hashSignature: hashSignature,
+      );
+      progress.complete();
+    } on CodePushException catch (error) {
+      if (error.message.contains(patchAssetLimitExceededCode)) {
+        progress.fail(
+          formatAssetLimitExceededMessage(
+            totalBytes: assetPlan.totalBytes,
+            maxBytes: assetPlan.maxBytes,
+          ),
+        );
+        logger.info(assetLimitExceededHint);
+        throw ProcessExit(ExitCode.software.code);
+      }
+      _handleErrorAndExit(error, progress: progress);
+    } catch (error) {
+      _handleErrorAndExit(error, progress: progress);
+    } finally {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    }
+  }
+
+  static String _canonicalAssetManifestHash(
+    Map<String, PatchAssetManifestEntry> assets,
+  ) {
+    final keys = assets.keys.toList()..sort();
+    final encoded = jsonEncode(<String, Object>{
+      'version': 1,
+      'assets': <String, Object>{
+        for (final k in keys)
+          k: {
+            'hash': assets[k]!.hash,
+            'size': assets[k]!.size,
+            'encoding': assets[k]!.encoding,
+          },
+      },
+    });
+    return sha256.convert(utf8.encode(encoded)).toString();
+  }
+
   /// Publishes a patch to the Shorebird server. This consists of creating a
-  /// patch, uploading patch artifacts, and promoting the patch to a specific
-  /// channel based on the provided [track].
-  Future<void> publishPatch({
+  /// patch, uploading patch artifacts, uploading and committing any changed
+  /// patch assets, and promoting the patch to a specific channel based on the
+  /// provided [track].
+  Future<Patch> publishPatch({
     required String appId,
     required int releaseId,
     required Json metadata,
     required ReleasePlatform platform,
     required DeploymentTrack track,
     required Map<Arch, PatchArtifactBundle> patchArtifactBundles,
+    AssetPatchPlan? assetPlan,
+    Future<String?> Function(String hash)? signAssetManifestHash,
   }) async {
     final patch = await createPatch(
       appId: appId,
@@ -1020,6 +1170,15 @@ aar artifact already exists, continuing...''');
       patchArtifactBundles: patchArtifactBundles,
     );
 
+    if (assetPlan != null && assetPlan.entries.isNotEmpty) {
+      await uploadAndCommitPatchAssets(
+        appId: appId,
+        patchId: patch.id,
+        assetPlan: assetPlan,
+        signManifestHash: signAssetManifestHash,
+      );
+    }
+
     final channel =
         await maybeGetChannel(appId: appId, name: track.channel) ??
         await createChannel(appId: appId, name: track.channel);
@@ -1027,6 +1186,8 @@ aar artifact already exists, continuing...''');
     await promotePatch(appId: appId, patchId: patch.id, channel: channel);
 
     logger.success('\n✅ Published Patch ${patch.number}!');
+
+    return patch;
   }
 
   /// Returns a GCP download link for measuring download speed.

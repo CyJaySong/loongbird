@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
@@ -7,6 +8,7 @@ import 'package:mason_logger/mason_logger.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
+import 'package:shorebird_cli/src/abi.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
 import 'package:shorebird_cli/src/cache.dart';
 import 'package:shorebird_cli/src/executables/executables.dart';
@@ -1017,7 +1019,7 @@ void main() {
     });
 
     group('getLinuxReleaseDirectory', () {
-      test('returns correct path', () {
+      test('returns correct path on x64', () {
         expect(
           runWithOverrides(() => artifactManager.linuxBundleDirectory).path,
           equals(
@@ -1032,10 +1034,34 @@ void main() {
           ),
         );
       });
+
+      test('returns correct path on arm64', () {
+        final mockAbi = MockAbi();
+        when(() => mockAbi.current).thenReturn(Abi.linuxArm64);
+        final path = runScoped(
+          () => runWithOverrides(
+            () => artifactManager.linuxBundleDirectory,
+          ).path,
+          values: {abiRef.overrideWith(() => mockAbi)},
+        );
+        expect(
+          path,
+          equals(
+            p.join(
+              projectRoot.path,
+              'build',
+              'linux',
+              'arm64',
+              'release',
+              'bundle',
+            ),
+          ),
+        );
+      });
     });
 
     group('getWindowsReleaseDirectory', () {
-      test('returns correct path', () {
+      test('returns correct path on x64', () {
         expect(
           runWithOverrides(artifactManager.getWindowsReleaseDirectory).path,
           equals(
@@ -1044,6 +1070,30 @@ void main() {
               'build',
               'windows',
               'x64',
+              'runner',
+              'Release',
+            ),
+          ),
+        );
+      });
+
+      test('returns correct path on arm64', () {
+        final mockAbi = MockAbi();
+        when(() => mockAbi.current).thenReturn(Abi.windowsArm64);
+        final path = runScoped(
+          () => runWithOverrides(
+            artifactManager.getWindowsReleaseDirectory,
+          ).path,
+          values: {abiRef.overrideWith(() => mockAbi)},
+        );
+        expect(
+          path,
+          equals(
+            p.join(
+              projectRoot.path,
+              'build',
+              'windows',
+              'arm64',
               'runner',
               'Release',
             ),

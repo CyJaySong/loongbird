@@ -102,7 +102,6 @@ mixin ApplePodfileLockPatcherMixin on Patcher, ApplePatcherMixin {
           localArchive: patchArchive,
           releaseArchive: releaseArchive,
           archiveDiffer: const AppleArchiveDiffer(),
-          allowAssetChanges: allowAssetDiffs,
           allowNativeChanges: allowNativeDiffs,
           confirmNativeChanges: false,
         );

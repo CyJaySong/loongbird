@@ -118,10 +118,22 @@ class Cache {
   final List<CachedArtifact> _artifacts = [];
 
   /// The storage base url.
-  String get storageBaseUrl => 'https://storage.googleapis.com';
+  String get storageBaseUrl => shorebirdEnv.flutterStorageBaseUrl;
 
-  /// The storage bucket host.
-  String get storageBucket => 'download.shorebird.dev';
+  /// The optional storage bucket path prefix (empty for self-hosted gateway).
+  String get storageBucket => '';
+
+  /// Builds a download URL for [relativePath] under [storageBaseUrl].
+  String artifactStorageUrl(String relativePath) {
+    final base = storageBaseUrl.endsWith('/')
+        ? storageBaseUrl.substring(0, storageBaseUrl.length - 1)
+        : storageBaseUrl;
+    final bucket = storageBucket;
+    if (bucket.isEmpty) {
+      return '$base/$relativePath';
+    }
+    return '$base/$bucket/$relativePath';
+  }
 
   /// Clear the cache.
   Future<void> clear() async {
@@ -311,8 +323,9 @@ class AotToolsArtifact extends CachedArtifact {
   );
 
   @override
-  Future<String> get storageUrl async =>
-      '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/${shorebirdEnv.shorebirdEngineRevision}/$fileName';
+  Future<String> get storageUrl async => cache.artifactStorageUrl(
+    'shorebird/${shorebirdEnv.shorebirdEngineRevision}/$fileName',
+  );
 
   @override
   String? get checksum => null;
@@ -353,12 +366,18 @@ class PatchArtifact extends CachedArtifact {
           abi.current == Abi.macosArm64 && await _supportsArm64Patch();
       artifactName += useArm64 ? 'darwin-arm64.zip' : 'darwin-x64.zip';
     } else if (platform.isLinux) {
-      artifactName += 'linux-x64.zip';
+      artifactName += abi.current == Abi.linuxArm64
+          ? 'linux-arm64.zip'
+          : 'linux-x64.zip';
     } else if (platform.isWindows) {
-      artifactName += 'windows-x64.zip';
+      artifactName += abi.current == Abi.windowsArm64
+          ? 'windows-arm64.zip'
+          : 'windows-x64.zip';
     }
 
-    return '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/${shorebirdEnv.shorebirdEngineRevision}/$artifactName';
+    return cache.artifactStorageUrl(
+      'shorebird/${shorebirdEnv.shorebirdEngineRevision}/$artifactName',
+    );
   }
 
   Future<bool> _supportsArm64Patch() async {

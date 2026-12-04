@@ -31,6 +31,7 @@ void main() {
       httpClient = MockHttpClient();
       logger = MockShorebirdLogger();
 
+      when(() => auth.isApiKeyOnly).thenReturn(false);
       when(() => auth.client).thenReturn(httpClient);
       when(() => logger.progress(any())).thenReturn(MockProgress());
 
@@ -43,6 +44,19 @@ void main() {
       expect(result, equals(ExitCode.success.code));
 
       verify(() => logger.info('You are already logged out.')).called(1);
+    });
+
+    test('reports that logout is unsupported with API keys', () async {
+      when(() => auth.isApiKeyOnly).thenReturn(true);
+
+      final result = await runWithOverrides(command.run);
+
+      expect(result, equals(ExitCode.success.code));
+      verify(
+        () => logger.info(
+          'loongbird CLI supports API keys only; logout is not supported.',
+        ),
+      ).called(1);
     });
 
     test('exits with code 0 when logged out successfully', () async {

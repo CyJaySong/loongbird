@@ -80,10 +80,7 @@ class ShorebirdValidator {
       logger
         ..err('You must be logged in to run this command.')
         ..info(
-          '''If you already have an account, run ${lightCyan.wrap('shorebird login')} to sign in.''',
-        )
-        ..info(
-          '''If you don't have a Shorebird account, go to ${link(uri: Uri.parse('https://console.shorebird.dev'))} to create one.''',
+          '''Run ${lightCyan.wrap('shorebird login')} to sign in, or set $shorebirdTokenEnvVar to an API key.''',
         );
       throw UserNotAuthorizedException();
     }

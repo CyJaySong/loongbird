@@ -33,10 +33,13 @@ class WindowsReleaser extends Releaser {
   ReleaseType get releaseType => ReleaseType.windows;
 
   @override
+  String get perArchReleaseArtifactArch => currentWindowsReleaseArtifactArch;
+
+  @override
   String get supplementPlatformSubdir => 'windows';
 
   @override
-  String get supplementArtifactArch => 'windows_supplement';
+  String get supplementArtifactArch => currentWindowsSupplementArtifactArch;
 
   @override
   String get artifactDisplayName => 'Windows app';

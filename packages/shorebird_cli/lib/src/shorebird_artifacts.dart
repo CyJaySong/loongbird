@@ -17,6 +17,9 @@ enum ShorebirdArtifact {
   /// The macOS analyze_snapshot executable.
   analyzeSnapshotMacOS,
 
+  /// The OHOS arm64 analyze_snapshot executable.
+  analyzeSnapshotOhosArm64,
+
   /// The aot_tools executable or kernel file.
   aotTools,
 
@@ -28,6 +31,9 @@ enum ShorebirdArtifact {
 
   /// The gen_snapshot executable for macOS that creates x64 snapshots.
   genSnapshotMacosX64,
+
+  /// The gen_snapshot executable for OHOS arm64.
+  genSnapshotOhosArm64,
 }
 
 /// A reference to a [ShorebirdArtifacts] instance.
@@ -60,6 +66,8 @@ class ShorebirdCachedArtifacts implements ShorebirdArtifacts {
         return _analyzeSnapshotIosFile.path;
       case ShorebirdArtifact.analyzeSnapshotMacOS:
         return _analyzeSnapshotMacosFile.path;
+      case ShorebirdArtifact.analyzeSnapshotOhosArm64:
+        return _analyzeSnapshotOhosArm64File.path;
       case ShorebirdArtifact.aotTools:
         return _aotToolsFile.path;
       case ShorebirdArtifact.genSnapshotIos:
@@ -68,6 +76,8 @@ class ShorebirdCachedArtifacts implements ShorebirdArtifacts {
         return _genSnapshotMacOsArm64File.path;
       case ShorebirdArtifact.genSnapshotMacosX64:
         return _genSnapshotMacOsX64File.path;
+      case ShorebirdArtifact.genSnapshotOhosArm64:
+        return _genSnapshotOhosArm64File.path;
     }
   }
 
@@ -164,6 +174,32 @@ class ShorebirdCachedArtifacts implements ShorebirdArtifacts {
       ),
     );
   }
+
+  String get _ohosHostDirName {
+    if (Platform.isMacOS) return 'darwin-x64';
+    if (Platform.isWindows) return 'windows-x64';
+    return 'linux-x64';
+  }
+
+  File _resolveOhosCachedTool(String name) {
+    final exe = Platform.isWindows ? '$name.exe' : name;
+    final engineDir = p.join(
+      shorebirdEnv.flutterDirectory.path,
+      'bin',
+      'cache',
+      'artifacts',
+      'engine',
+      'ohos-arm64-release',
+    );
+    final hostSpecific = File(p.join(engineDir, _ohosHostDirName, exe));
+    if (hostSpecific.existsSync()) return hostSpecific;
+    return File(p.join(engineDir, exe));
+  }
+
+  File get _genSnapshotOhosArm64File => _resolveOhosCachedTool('gen_snapshot');
+
+  File get _analyzeSnapshotOhosArm64File =>
+      _resolveOhosCachedTool('analyze_snapshot');
 }
 
 /// {@template shorebird_local_engine_artifacts}
@@ -180,6 +216,8 @@ class ShorebirdLocalEngineArtifacts implements ShorebirdArtifacts {
         return _analyzeSnapshotIosFile.path;
       case ShorebirdArtifact.analyzeSnapshotMacOS:
         return _analyzeSnapshotMacosFile.path;
+      case ShorebirdArtifact.analyzeSnapshotOhosArm64:
+        return _analyzeSnapshotOhosArm64File.path;
       case ShorebirdArtifact.aotTools:
         return _aotToolsFile.path;
       case ShorebirdArtifact.genSnapshotIos:
@@ -188,6 +226,8 @@ class ShorebirdLocalEngineArtifacts implements ShorebirdArtifacts {
         return _genSnapshotMacosArm64File.path;
       case ShorebirdArtifact.genSnapshotMacosX64:
         return _genSnapshotMacosX64File.path;
+      case ShorebirdArtifact.genSnapshotOhosArm64:
+        return _genSnapshotOhosArm64File.path;
     }
   }
 
@@ -265,4 +305,25 @@ class ShorebirdLocalEngineArtifacts implements ShorebirdArtifacts {
       ),
     );
   }
+
+  File _resolveLocalOhosTool(String name) {
+    final exe = Platform.isWindows ? '$name.exe' : name;
+    final outDir = p.join(
+      engineConfig.localEngineSrcPath!,
+      'out',
+      engineConfig.localEngine,
+    );
+    for (final subdir in ['clang_arm64', 'clang_x64', '']) {
+      final candidate = File(
+        subdir.isEmpty ? p.join(outDir, exe) : p.join(outDir, subdir, exe),
+      );
+      if (candidate.existsSync()) return candidate;
+    }
+    return File(p.join(outDir, 'clang_arm64', exe));
+  }
+
+  File get _genSnapshotOhosArm64File => _resolveLocalOhosTool('gen_snapshot');
+
+  File get _analyzeSnapshotOhosArm64File =>
+      _resolveLocalOhosTool('analyze_snapshot');
 }

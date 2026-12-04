@@ -100,13 +100,15 @@ Defaults to "latest" which builds using the latest stable Flutter version.''',
       )
       ..addOption(
         'artifact',
-        help:
-            '''The type of artifact to generate. Only relevant for Android releases.''',
-        allowed: ['aab', 'apk'],
-        defaultsTo: 'aab',
+        help: '''
+The type of artifact to generate.
+Defaults per platform: "aab" for Android, "hap" for OHOS.''',
+        allowed: ['aab', 'apk', 'hap', 'app'],
         allowedHelp: {
-          'aab': 'Android App Bundle',
-          'apk': 'Android Package Kit',
+          'aab': 'Android App Bundle (Android default)',
+          'apk': 'Android Package Kit (Android)',
+          'hap': 'HarmonyOS Ability Package (OHOS default)',
+          'app': 'HarmonyOS App Pack for AppGallery Connect (OHOS)',
         },
       )
       ..addMultiOption(
@@ -224,6 +226,18 @@ of the iOS app that is using this module. (aar and ios-framework only)''',
           flavor: flavor,
           target: target,
         );
+      case ReleaseType.ohos:
+        return OhosReleaser(
+          argResults: results,
+          flavor: flavor,
+          target: target,
+        );
+      case ReleaseType.ohosHar:
+        return OhosHarReleaser(
+          argResults: results,
+          flavor: flavor,
+          target: target,
+        );
       case ReleaseType.linux:
         return LinuxReleaser(
           argResults: results,
@@ -295,9 +309,15 @@ of the iOS app that is using this module. (aar and ios-framework only)''',
     // This command handles logging, we don't need to provide our own
     // progress, error logs, etc.
     final app = await codePushClientWrapper.getApp(appId: appId);
-    final targetFlutterRevision = await resolveTargetFlutterRevision();
+    final releasePlatform = releaser.releaseType.releasePlatform;
+    final targetFlutterRevision = await resolveTargetFlutterRevision(
+      releasePlatform: releasePlatform,
+    );
     try {
-      await shorebirdFlutter.installRevision(revision: targetFlutterRevision);
+      await shorebirdFlutter.installRevision(
+        revision: targetFlutterRevision,
+        isOhos: releasePlatform == ReleasePlatform.ohos,
+      );
     } on Exception {
       throw ProcessExit(ExitCode.software.code);
     }
@@ -311,6 +331,7 @@ of the iOS app that is using this module. (aar and ios-framework only)''',
         version: buildNumber != null ? '$version+$buildNumber' : version,
         flutterRevision: targetFlutterRevision,
         releasePlatform: releaser.releaseType.releasePlatform,
+        perArchReleaseArtifactArch: releaser.perArchReleaseArtifactArch,
       );
     }
 
@@ -358,6 +379,7 @@ of the iOS app that is using this module. (aar and ios-framework only)''',
           version: releaseVersion,
           flutterRevision: targetFlutterRevision,
           releasePlatform: releaser.releaseType.releasePlatform,
+          perArchReleaseArtifactArch: releaser.perArchReleaseArtifactArch,
         );
 
         final dryRun = results['dry-run'] == true;
@@ -440,8 +462,14 @@ For more information see: ${supportedFlutterVersionsUrl.toLink()}''');
   /// either the version specified by the user or the version provided by
   /// [shorebirdEnv]. Will exit with [ExitCode.software] if the version
   /// specified by the user is not found/supported.
-  Future<String> resolveTargetFlutterRevision() async {
-    if (flutterVersionArg == 'latest') return shorebirdEnv.flutterRevision;
+  Future<String> resolveTargetFlutterRevision({
+    ReleasePlatform? releasePlatform,
+  }) async {
+    if (flutterVersionArg == 'latest') {
+      return releasePlatform == ReleasePlatform.ohos
+          ? shorebirdEnv.ohosFlutterRevision
+          : shorebirdEnv.flutterRevision;
+    }
 
     // Fetch the latest remote refs so that release branch pointers
     // (e.g. flutter_release/3.38.5) are up to date.
@@ -485,6 +513,7 @@ Use `shorebird flutter versions list` to list available versions.
     required String version,
     required String flutterRevision,
     required ReleasePlatform releasePlatform,
+    String? perArchReleaseArtifactArch,
   }) async {
     final existingRelease = await codePushClientWrapper.maybeGetRelease(
       appId: appId,
@@ -492,10 +521,26 @@ Use `shorebird flutter versions list` to list available versions.
     );
 
     if (existingRelease != null) {
-      codePushClientWrapper.ensureReleaseIsNotActive(
-        release: existingRelease,
-        platform: releasePlatform,
-      );
+      var allowAppendingArch = false;
+      if (perArchReleaseArtifactArch != null &&
+          existingRelease.platformStatuses[releasePlatform] ==
+              ReleaseStatus.active) {
+        final existingArtifact = await codePushClientWrapper
+            .maybeGetReleaseArtifact(
+              appId: appId,
+              releaseId: existingRelease.id,
+              arch: perArchReleaseArtifactArch,
+              platform: releasePlatform,
+            );
+        allowAppendingArch = existingArtifact == null;
+      }
+
+      if (!allowAppendingArch) {
+        codePushClientWrapper.ensureReleaseIsNotActive(
+          release: existingRelease,
+          platform: releasePlatform,
+        );
+      }
 
       // All artifacts associated with a given release must be built
       // with the same Flutter revision.
@@ -592,10 +637,15 @@ ${summary.join('\n')}
     required Release release,
     required Releaser releaser,
   }) async {
+    final platform = releaser.releaseType.releasePlatform;
+    if (releaser.perArchReleaseArtifactArch != null &&
+        release.platformStatuses[platform] == ReleaseStatus.active) {
+      return;
+    }
     await codePushClientWrapper.updateReleaseStatus(
       appId: appId,
       releaseId: release.id,
-      platform: releaser.releaseType.releasePlatform,
+      platform: platform,
       status: ReleaseStatus.draft,
     );
   }

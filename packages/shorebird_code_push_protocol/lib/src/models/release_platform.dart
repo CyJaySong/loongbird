@@ -6,6 +6,9 @@ enum ReleasePlatform {
   /// iOS.
   ios._('ios'),
 
+  /// HarmonyOS(ohos).
+  ohos._('ohos'),
+
   /// Linux.
   linux._('linux'),
 

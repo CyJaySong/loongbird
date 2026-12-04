@@ -1,3 +1,4 @@
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:args/args.dart';
@@ -8,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:platform/platform.dart';
 import 'package:pubspec_parse/pubspec_parse.dart';
 import 'package:scoped_deps/scoped_deps.dart';
+import 'package:shorebird_cli/src/abi.dart';
 import 'package:shorebird_cli/src/archive_analysis/archive_analysis.dart';
 import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
@@ -244,7 +246,6 @@ void main() {
             localArchive: any(named: 'localArchive'),
             releaseArchive: any(named: 'releaseArchive'),
             archiveDiffer: any(named: 'archiveDiffer'),
-            allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
           ),
         ).thenAnswer((_) async => diffStatus);
@@ -268,7 +269,6 @@ void main() {
             localArchive: patchArchive,
             releaseArchive: releaseArchive,
             archiveDiffer: const WindowsArchiveDiffer(),
-            allowAssetChanges: false,
             allowNativeChanges: false,
           ),
         ).called(1);
@@ -458,6 +458,53 @@ void main() {
             equals({
               Arch.x86_64: PatchArtifactBundle(
                 arch: Arch.x86_64.arch,
+                path: diffFile.path,
+                hash: expectedHash,
+                size: diffFile.lengthSync(),
+              ),
+            }),
+          );
+        });
+
+        test('returns arm64 patch artifacts on Windows arm64', () async {
+          final mockAbi = MockAbi();
+          when(() => mockAbi.current).thenReturn(Abi.windowsArm64);
+
+          final patchArtifacts = await runScoped(
+            () => runWithOverrides(
+              () => patcher.createPatchArtifacts(
+                appId: 'com.example.app',
+                releaseId: 1,
+                releaseArtifact: releaseArtifact,
+                supplementDirectory: Directory('supplement'),
+              ),
+            ),
+            values: {abiRef.overrideWith(() => mockAbi)},
+          );
+
+          final expectedHash = sha256
+              .convert(await patchArtifact.readAsBytes())
+              .toString();
+
+          expect(
+            runScoped(
+              () => patcher.primaryReleaseArtifactArch,
+              values: {abiRef.overrideWith(() => mockAbi)},
+            ),
+            equals(primaryWindowsArm64ReleaseArtifactArch),
+          );
+          expect(
+            runScoped(
+              () => patcher.supplementaryReleaseArtifactArch,
+              values: {abiRef.overrideWith(() => mockAbi)},
+            ),
+            equals(windowsArm64SupplementArtifactArch),
+          );
+          expect(
+            patchArtifacts,
+            equals({
+              Arch.arm64: PatchArtifactBundle(
+                arch: Arch.arm64.arch,
                 path: diffFile.path,
                 hash: expectedHash,
                 size: diffFile.lengthSync(),

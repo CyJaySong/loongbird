@@ -42,7 +42,6 @@ class LinuxPatcher extends Patcher {
       localArchive: patchArchive,
       releaseArchive: releaseArchive,
       archiveDiffer: const LinuxBundleDiffer(),
-      allowAssetChanges: allowAssetDiffs,
       allowNativeChanges: allowNativeDiffs,
     );
   }
@@ -81,7 +80,7 @@ class LinuxPatcher extends Patcher {
     );
 
     // The release artifact is the zipped directory at
-    // build/linux/x64/release/bundle
+    // build/linux/<arch>/release/bundle
     final appSoPath = p.join(tempDir.path, 'lib', 'libapp.so');
 
     final hashSignature = await signHash(hash);
@@ -99,9 +98,10 @@ class LinuxPatcher extends Patcher {
 
     createDiffProgress.complete();
 
+    final arch = currentLinuxArch;
     return {
-      Arch.x86_64: PatchArtifactBundle(
-        arch: Arch.x86_64.arch,
+      arch: PatchArtifactBundle(
+        arch: arch.arch,
         path: diffPath,
         hash: hash,
         size: File(diffPath).lengthSync(),
@@ -121,10 +121,11 @@ class LinuxPatcher extends Patcher {
   }
 
   @override
-  String get primaryReleaseArtifactArch => 'bundle';
+  String get primaryReleaseArtifactArch => currentLinuxReleaseArtifactArch;
 
   @override
-  String? get supplementaryReleaseArtifactArch => 'linux_supplement';
+  String? get supplementaryReleaseArtifactArch =>
+      currentLinuxSupplementArtifactArch;
 
   @override
   ReleaseType get releaseType => ReleaseType.linux;

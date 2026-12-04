@@ -16,6 +16,20 @@ class LoginCommand extends ShorebirdCommand {
 
   @override
   Future<int> run() async {
+    if (auth.isApiKeyOnly) {
+      if (auth.isAuthenticated) {
+        logger.info(
+          'Authenticated with an API key ($shorebirdTokenEnvVar).',
+        );
+      } else {
+        logger.info(
+          'This CLI authenticates with API keys only. '
+          'Set $shorebirdTokenEnvVar to a Shorebird API key.',
+        );
+      }
+      return ExitCode.success.code;
+    }
+
     if (auth.isAuthenticated) {
       final emailDisplay = auth.email;
       logger

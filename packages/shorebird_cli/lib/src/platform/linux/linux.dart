@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
+import 'package:shorebird_cli/src/abi.dart';
+import 'package:shorebird_cli/src/platform/platform.dart';
 
-/// The primary release artifact architecture for Linux releases.
+/// The primary release artifact architecture for Linux x64 releases.
 /// This is a zipped copy of `build/linux/x64/release/bundle`, which is
 /// produced by the `flutter build linux --release` command. It contains, at
 /// its top level:
@@ -12,6 +15,36 @@ import 'package:scoped_deps/scoped_deps.dart';
 ///   - lib/, which contains libapp.so and libflutter_linux_gtk.so
 ///   - executable_flutter_app
 const primaryLinuxReleaseArtifactArch = 'bundle';
+
+/// The primary release artifact architecture for Linux ARM64 releases.
+/// This is a zipped copy of `build/linux/arm64/release/bundle`.
+const primaryLinuxArm64ReleaseArtifactArch = 'bundle_arm64';
+
+/// The supplementary release artifact architecture for Linux x64 releases.
+const linuxSupplementArtifactArch = 'linux_supplement';
+
+/// The supplementary release artifact architecture for Linux ARM64 releases.
+const linuxArm64SupplementArtifactArch = 'linux_arm64_supplement';
+
+/// Returns the target [Arch] for Linux builds on the current host.
+Arch get currentLinuxArch =>
+    abi.current == Abi.linuxArm64 ? Arch.arm64 : Arch.x86_64;
+
+/// Returns the Flutter build output architecture directory for Linux (`x64` or
+/// `arm64`).
+String get currentLinuxBuildArchDir =>
+    abi.current == Abi.linuxArm64 ? 'arm64' : 'x64';
+
+/// Returns the primary release artifact arch name for the current Linux host.
+String get currentLinuxReleaseArtifactArch => abi.current == Abi.linuxArm64
+    ? primaryLinuxArm64ReleaseArtifactArch
+    : primaryLinuxReleaseArtifactArch;
+
+/// Returns the supplementary release artifact arch name for the current Linux
+/// host.
+String get currentLinuxSupplementArtifactArch => abi.current == Abi.linuxArm64
+    ? linuxArm64SupplementArtifactArch
+    : linuxSupplementArtifactArch;
 
 /// A reference to a [Linux] instance.
 final linuxRef = create(Linux.new);

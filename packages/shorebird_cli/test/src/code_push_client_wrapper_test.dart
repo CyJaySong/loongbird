@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -7,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:platform/platform.dart';
 import 'package:scoped_deps/scoped_deps.dart';
+import 'package:shorebird_cli/src/abi.dart';
 import 'package:shorebird_cli/src/auth/auth.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/deployment_track.dart';
@@ -1793,6 +1795,36 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               ),
             ).called(1);
           });
+
+          test('uses win_archive_arm64 on Windows arm64', () async {
+            final mockAbi = MockAbi();
+            when(() => mockAbi.current).thenReturn(Abi.windowsArm64);
+
+            await runScoped(
+              () => runWithOverrides(
+                () async => codePushClientWrapper.createWindowsReleaseArtifacts(
+                  appId: app.appId,
+                  releaseId: releaseId,
+                  projectRoot: projectRoot.path,
+                  releaseZipPath: releaseZip.path,
+                ),
+              ),
+              values: {abiRef.overrideWith(() => mockAbi)},
+            );
+
+            verify(
+              () => codePushClient.createReleaseArtifact(
+                artifactPath: releaseZip.path,
+                appId: appId,
+                releaseId: releaseId,
+                arch: primaryWindowsArm64ReleaseArtifactArch,
+                platform: ReleasePlatform.windows,
+                hash: any(named: 'hash'),
+                canSideload: true,
+                podfileLockHash: null,
+              ),
+            ).called(1);
+          });
         });
       });
 
@@ -2328,6 +2360,35 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               appId: appId,
               releaseId: releaseId,
               arch: primaryLinuxReleaseArtifactArch,
+              platform: ReleasePlatform.linux,
+              hash: any(named: 'hash'),
+              canSideload: true,
+              podfileLockHash: null,
+            ),
+          ).called(1);
+        });
+
+        test('uses bundle_arm64 on Linux arm64', () async {
+          final mockAbi = MockAbi();
+          when(() => mockAbi.current).thenReturn(Abi.linuxArm64);
+
+          await runScoped(
+            () => runWithOverrides(
+              () async => codePushClientWrapper.createLinuxReleaseArtifacts(
+                appId: app.appId,
+                releaseId: releaseId,
+                bundle: releaseBundle,
+              ),
+            ),
+            values: {abiRef.overrideWith(() => mockAbi)},
+          );
+
+          verify(
+            () => codePushClient.createReleaseArtifact(
+              artifactPath: any(named: 'artifactPath', that: endsWith('.zip')),
+              appId: appId,
+              releaseId: releaseId,
+              arch: primaryLinuxArm64ReleaseArtifactArch,
               platform: ReleasePlatform.linux,
               hash: any(named: 'hash'),
               canSideload: true,

@@ -16,6 +16,7 @@ import 'package:shorebird_cli/src/artifact_manager.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/os/operating_system_interface.dart';
 import 'package:shorebird_cli/src/platform.dart' as scoped_platform;
+import 'package:shorebird_cli/src/platform/ohos/ohos_archive.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/shorebird_android_artifacts.dart';
 import 'package:shorebird_cli/src/shorebird_artifacts.dart';
@@ -877,6 +878,125 @@ Reason: Exited with code $exitCode.''',
     });
 
     return artifactManager.getWindowsReleaseDirectory();
+  }
+
+  /// Builds a HarmonyOS `.hap` package using `flutter build hap --release`.
+  Future<File> buildHap({
+    String? flavor,
+    String? target,
+    List<String> args = const [],
+    String? base64PublicKey,
+    int? ddMaxBytes,
+  }) async {
+    await _runOhosBuild(
+      subcommand: 'hap',
+      flavor: flavor,
+      target: target,
+      args: args,
+      base64PublicKey: base64PublicKey,
+      ddMaxBytes: ddMaxBytes,
+    );
+    final projectRoot = shorebirdEnv.getShorebirdProjectRoot()!;
+    try {
+      return OhosArchiveUtils.findBuiltHap(projectRoot);
+    } on FileSystemException catch (error) {
+      throw ArtifactBuildException(error.message);
+    }
+  }
+
+  /// Builds a HarmonyOS `.app` App Pack using `flutter build app --release`.
+  Future<File> buildApp({
+    String? flavor,
+    String? target,
+    List<String> args = const [],
+    String? base64PublicKey,
+    int? ddMaxBytes,
+  }) async {
+    await _runOhosBuild(
+      subcommand: 'app',
+      flavor: flavor,
+      target: target,
+      args: args,
+      base64PublicKey: base64PublicKey,
+      ddMaxBytes: ddMaxBytes,
+    );
+    final projectRoot = shorebirdEnv.getShorebirdProjectRoot()!;
+    try {
+      return OhosArchiveUtils.findBuiltApp(projectRoot);
+    } on FileSystemException catch (error) {
+      throw ArtifactBuildException(error.message);
+    }
+  }
+
+  /// Builds a HarmonyOS Add-to-App `.har` module using
+  /// `flutter build har --release`.
+  Future<File> buildHar({
+    String? flavor,
+    String? target,
+    List<String> args = const [],
+    String? base64PublicKey,
+    int? ddMaxBytes,
+  }) async {
+    await _runOhosBuild(
+      subcommand: 'har',
+      flavor: flavor,
+      target: target,
+      args: args,
+      base64PublicKey: base64PublicKey,
+      ddMaxBytes: ddMaxBytes,
+    );
+    final projectRoot = shorebirdEnv.getShorebirdProjectRoot()!;
+    try {
+      return OhosArchiveUtils.findBuiltHar(projectRoot);
+    } on FileSystemException catch (error) {
+      throw ArtifactBuildException(error.message);
+    }
+  }
+
+  Future<void> _runOhosBuild({
+    required String subcommand,
+    String? flavor,
+    String? target,
+    List<String> args = const [],
+    String? base64PublicKey,
+    int? ddMaxBytes,
+  }) async {
+    await _runShorebirdBuildCommand(() async {
+      const executable = 'flutter';
+      final arguments = [
+        'build',
+        subcommand,
+        '--release',
+        '--target-platform=ohos-arm64',
+        if (flavor != null) '--flavor=$flavor',
+        if (target != null) '--target=$target',
+        ...await _traceArgs(subcommand),
+        ...args,
+      ];
+
+      final exitCode = await process.stream(
+        executable,
+        arguments,
+        environment: buildEnvironment(
+          base64PublicKey: base64PublicKey,
+          ddMaxBytes: ddMaxBytes,
+        ),
+        runInShell: false,
+        onStart: _emitFlutterSpawnFlow,
+      );
+
+      if (exitCode != ExitCode.success.code) {
+        throw ArtifactBuildException(
+          '''
+Failed to build OHOS $subcommand.
+Command: $executable ${arguments.join(' ')}
+Reason: Exited with code $exitCode.''',
+          fixRecommendation: runVanillaFlutterBuildRecommendation(
+            [executable, ...arguments].join(' '),
+          ),
+        );
+      }
+    });
   }
 
   /// Finds the app.dill file generated during the build process. Looks in the

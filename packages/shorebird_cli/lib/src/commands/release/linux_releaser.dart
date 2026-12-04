@@ -30,10 +30,13 @@ class LinuxReleaser extends Releaser {
   ReleaseType get releaseType => ReleaseType.linux;
 
   @override
+  String get perArchReleaseArtifactArch => currentLinuxReleaseArtifactArch;
+
+  @override
   String get supplementPlatformSubdir => 'linux';
 
   @override
-  String get supplementArtifactArch => 'linux_supplement';
+  String get supplementArtifactArch => currentLinuxSupplementArtifactArch;
 
   @override
   String get artifactDisplayName => 'Linux app';

@@ -794,11 +794,14 @@ base_url: https://example.com''');
         );
       });
 
-      test('returns null when there is no env override or shorebird.yaml', () {
-        expect(runWithOverrides(() => shorebirdEnv.hostedUri), isNull);
+      test('throws when there is no env override or shorebird.yaml', () {
+        expect(
+          () => runWithOverrides(() => shorebirdEnv.hostedUri),
+          throwsA(isA<ServerNotConfiguredException>()),
+        );
       });
 
-      test('returns null when unable to read shorebird.yaml', () {
+      test('surfaces the error when shorebird.yaml cannot be read', () {
         final directory = Directory.systemTemp.createTempSync();
         // This is not valid utf8 so readAsString will throw.
         File(
@@ -806,11 +809,11 @@ base_url: https://example.com''');
         ).writeAsBytesSync([999999999999]);
 
         expect(
-          IOOverrides.runZoned(
+          () => IOOverrides.runZoned(
             () => runWithOverrides(() => shorebirdEnv.hostedUri),
             getCurrentDirectory: () => directory,
           ),
-          isNull,
+          throwsA(isA<FileSystemException>()),
         );
       });
     });
@@ -882,7 +885,7 @@ base_url: https://example.com''');
         when(() => platform.environment).thenReturn({});
         expect(
           runWithOverrides(() => shorebirdEnv.authServiceUri),
-          equals(Uri.parse('https://auth.shorebird.dev')),
+          equals(Uri.parse(defaultAuthServiceUrl)),
         );
       });
 

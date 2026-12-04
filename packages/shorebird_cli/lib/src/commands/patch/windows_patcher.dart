@@ -35,10 +35,11 @@ class WindowsPatcher extends Patcher {
   });
 
   @override
-  String get primaryReleaseArtifactArch => primaryWindowsReleaseArtifactArch;
+  String get primaryReleaseArtifactArch => currentWindowsReleaseArtifactArch;
 
   @override
-  String? get supplementaryReleaseArtifactArch => 'windows_supplement';
+  String? get supplementaryReleaseArtifactArch =>
+      currentWindowsSupplementArtifactArch;
 
   @override
   ReleaseType get releaseType => ReleaseType.windows;
@@ -67,7 +68,6 @@ class WindowsPatcher extends Patcher {
       localArchive: patchArchive,
       releaseArchive: releaseArchive,
       archiveDiffer: const WindowsArchiveDiffer(),
-      allowAssetChanges: allowAssetDiffs,
       allowNativeChanges: allowNativeDiffs,
     );
   }
@@ -108,7 +108,7 @@ class WindowsPatcher extends Patcher {
     );
 
     // The release artifact is the zipped directory at
-    // build/windows/x64/runner/Release
+    // build/windows/<arch>/runner/Release
     final appSoPath = p.join(tempDir.path, 'data', 'app.so');
 
     final hashSignature = await signHash(hash);
@@ -126,9 +126,10 @@ class WindowsPatcher extends Patcher {
 
     createDiffProgress.complete();
 
+    final arch = currentWindowsArch;
     return {
-      Arch.x86_64: PatchArtifactBundle(
-        arch: Arch.x86_64.arch,
+      arch: PatchArtifactBundle(
+        arch: arch.arch,
         path: diffPath,
         hash: hash,
         size: File(diffPath).lengthSync(),

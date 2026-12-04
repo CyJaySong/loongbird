@@ -30,9 +30,26 @@ class ShorebirdFlutter {
   /// The executable name.
   static const executable = 'flutter';
 
-  /// The Shorebird Flutter fork git URL.
-  static const String flutterGitUrl =
-      'https://github.com/shorebirdtech/flutter.git';
+  /// The default Loongbird Flutter fork git URL.
+  static const String defaultFlutterGitUrl =
+      'https://github.com/cyjaysong/loongbird_flutter.git';
+
+  /// The Loongbird Flutter fork git URL (overridable via
+  /// `LOONGBIRD_FLUTTER_GIT_URL`).
+  static String get flutterGitUrl {
+    final override = platform.environment['LOONGBIRD_FLUTTER_GIT_URL']?.trim();
+    if (override != null && override.isNotEmpty) return override;
+    return defaultFlutterGitUrl;
+  }
+
+  /// The Loongbird OHOS Flutter fork git URL (overridable via
+  /// `LOONGBIRD_OHOS_FLUTTER_GIT_URL`, falling back to [flutterGitUrl]).
+  static String get ohosFlutterGitUrl {
+    final override =
+        platform.environment['LOONGBIRD_OHOS_FLUTTER_GIT_URL']?.trim();
+    if (override != null && override.isNotEmpty) return override;
+    return flutterGitUrl;
+  }
 
   /// Arguments to pass to `flutter precache`.
   List<String> get precacheArgs => ['--android', if (platform.isMacOS) '--ios'];
@@ -50,7 +67,10 @@ class ShorebirdFlutter {
   /// partial extraction and surface the missing artifact later as an opaque
   /// Gradle error (see shorebirdtech/shorebird#3783). The user is directed
   /// to run `shorebird cache clean` to start over.
-  Future<void> installRevision({required String revision}) async {
+  Future<void> installRevision({
+    required String revision,
+    bool isOhos = false,
+  }) async {
     final targetDirectory = Directory(_workingDirectory(revision: revision));
     if (targetDirectory.existsSync()) return;
 
@@ -63,7 +83,7 @@ class ShorebirdFlutter {
     try {
       // Clone the Shorebird Flutter repo into the target directory.
       await git.clone(
-        url: flutterGitUrl,
+        url: isOhos ? ohosFlutterGitUrl : flutterGitUrl,
         outputDirectory: targetDirectory.path,
         args: ['--filter=tree:0', '--no-checkout'],
       );

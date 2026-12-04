@@ -26,7 +26,10 @@ import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
 export 'ci_token.dart';
 
 /// A reference to an [Auth] instance.
-final authRef = create(Auth.new);
+///
+/// The CLI authenticates with API keys only; direct `Auth()` constructions
+/// keep the upstream default for tests and tooling.
+final authRef = create(() => Auth(isApiKeyOnly: true));
 
 /// The [Auth] instance available in the current zone.
 Auth get auth => read(authRef);
@@ -216,6 +219,7 @@ class Auth {
     Uri? authServiceUri,
     ObtainCredentialsViaLoopbackLogin? obtainCredentialsViaLoopbackLogin,
     CodePushClientBuilder? buildCodePushClient,
+    this.isApiKeyOnly = false,
   }) : _httpClient = httpClient ?? _defaultHttpClient,
        _credentialsDir =
            credentialsDir ?? applicationConfigHome(executableName),
@@ -236,6 +240,12 @@ class Auth {
   final CodePushClientBuilder _buildCodePushClient;
   CiToken? _token;
   String? _apiKey;
+
+  /// Whether this instance authenticates with API keys only.
+  ///
+  /// Defaults to false so direct `Auth()` constructions (tests and tooling)
+  /// keep the upstream OAuth paths; the CLI's [authRef] turns it on.
+  final bool isApiKeyOnly;
 
   /// The path to the credentials file.
   String get credentialsFilePath {
@@ -361,6 +371,16 @@ class Auth {
       }
 
       // Legacy CiToken format — still supported, but deprecated.
+      if (isApiKeyOnly) {
+        logger
+          ..err(
+            'This build authenticates with API keys only: '
+            '$shorebirdTokenEnvVar must hold an API key (sb_api_...).',
+          )
+          ..detail('A legacy CI token from `shorebird login:ci` is not used.');
+        return;
+      }
+
       try {
         _token = CiToken.fromBase64(trimmed);
         logger.warn(
@@ -383,6 +403,10 @@ class Auth {
       logger.detail('[env] $shorebirdTokenEnvVar parsed as legacy CiToken');
       return;
     }
+
+    // This build authenticates with API keys only: do not read the stored
+    // login. The upstream code below is kept for reference.
+    if (isApiKeyOnly) return;
 
     final credentialsFile = File(credentialsFilePath);
     if (credentialsFile.existsSync()) {

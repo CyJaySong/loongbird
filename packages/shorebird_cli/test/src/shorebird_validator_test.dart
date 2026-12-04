@@ -90,10 +90,7 @@ void main() {
         verifyInOrder([
           () => logger.err('You must be logged in to run this command.'),
           () => logger.info(
-            '''If you already have an account, run ${lightCyan.wrap('shorebird login')} to sign in.''',
-          ),
-          () => logger.info(
-            '''If you don't have a Shorebird account, go to ${link(uri: Uri.parse('https://console.shorebird.dev'))} to create one.''',
+            '''Run ${lightCyan.wrap('shorebird login')} to sign in, or set SHOREBIRD_TOKEN to an API key.''',
           ),
         ]);
       });

@@ -385,9 +385,15 @@ app_id:
 # https://pub.dev/packages/shorebird_code_push
 # Uncomment the following line to disable automatic updates.
 # auto_update: false
+
+# The control plane this project talks to. The CLI has no built-in default,
+# so this is required for every command that contacts the server.
+base_url:
 ''';
 
-    final editor = YamlEditor(content)..update(['app_id'], appId);
+    final editor = YamlEditor(content)
+      ..update(['app_id'], appId)
+      ..update(['base_url'], shorebirdEnv.hostedUri.toString());
 
     if (flavors != null) editor.update(['flavors'], flavors);
 
@@ -395,7 +401,10 @@ app_id:
         .getShorebirdYamlFile(cwd: projectRoot)
         .writeAsStringSync(editor.toString());
 
-    return ShorebirdYaml(appId: appId);
+    return ShorebirdYaml(
+      appId: appId,
+      baseUrl: shorebirdEnv.hostedUri.toString(),
+    );
   }
 
   void _logAvailableOrganizations(

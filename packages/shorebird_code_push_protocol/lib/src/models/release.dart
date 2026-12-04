@@ -21,6 +21,7 @@ class Release {
     this.flutterVersion,
     this.displayName,
     this.notes,
+    this.supportsAssets = false,
   });
 
   /// Converts a `Map<String, dynamic>` to a [Release].
@@ -45,6 +46,7 @@ class Release {
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
         notes: json['notes'] as String?,
+        supportsAssets: (json['supports_assets'] as bool?) ?? false,
       ),
     );
   }
@@ -89,6 +91,9 @@ class Release {
   /// Freeform notes associated with the release, if any.
   final String? notes;
 
+  /// Whether over-the-air Flutter asset patching is enabled for this release.
+  final bool supportsAssets;
+
   /// Converts a [Release] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
     return {
@@ -104,6 +109,7 @@ class Release {
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
       'notes': notes,
+      'supports_assets': supportsAssets,
     };
   }
 
@@ -119,6 +125,7 @@ class Release {
     createdAt,
     updatedAt,
     notes,
+    supportsAssets,
   ]);
 
   @override
@@ -134,6 +141,7 @@ class Release {
         mapsEqual(platformStatuses, other.platformStatuses) &&
         createdAt == other.createdAt &&
         updatedAt == other.updatedAt &&
-        notes == other.notes;
+        notes == other.notes &&
+        supportsAssets == other.supportsAssets;
   }
 }

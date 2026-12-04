@@ -119,6 +119,8 @@ void main() {
       canSideload: false,
     );
 
+    const patch = Patch(id: 0, number: 1);
+
     late AotTools aotTools;
     late ArgResults argResults;
     late ArtifactBuilder artifactBuilder;
@@ -249,7 +251,7 @@ void main() {
           artifacts: any(named: 'artifacts'),
           metadata: any(named: 'metadata'),
         ),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => patch);
 
       when(
         () => codePushClientWrapper.getReleaseArtifacts(

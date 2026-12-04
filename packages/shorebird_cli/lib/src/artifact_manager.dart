@@ -12,6 +12,7 @@ import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/executables/executables.dart';
 import 'package:shorebird_cli/src/http_client/http_client.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
+import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 import 'package:stream_transform/stream_transform.dart';
 
@@ -400,7 +401,14 @@ class ArtifactManager {
   Directory get linuxBundleDirectory {
     final projectRoot = shorebirdEnv.getShorebirdProjectRoot()!;
     return Directory(
-      p.join(projectRoot.path, 'build', 'linux', 'x64', 'release', 'bundle'),
+      p.join(
+        projectRoot.path,
+        'build',
+        'linux',
+        currentLinuxBuildArchDir,
+        'release',
+        'bundle',
+      ),
     );
   }
 
@@ -408,7 +416,14 @@ class ArtifactManager {
   Directory getWindowsReleaseDirectory() {
     final projectRoot = shorebirdEnv.getShorebirdProjectRoot()!;
     return Directory(
-      p.join(projectRoot.path, 'build', 'windows', 'x64', 'runner', 'Release'),
+      p.join(
+        projectRoot.path,
+        'build',
+        'windows',
+        currentWindowsBuildArchDir,
+        'runner',
+        'Release',
+      ),
     );
   }
 

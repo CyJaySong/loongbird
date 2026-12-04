@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:path/path.dart' as p;
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/code_signer.dart';
 import 'package:shorebird_cli/src/common_arguments.dart';
@@ -135,25 +136,28 @@ More info: ${troubleshootingUrl.toLink()}.
   }
 
   /// Uploads the patch artifacts to the CodePush server.
-  Future<void> uploadPatchArtifacts({
+  Future<Patch> uploadPatchArtifacts({
     required String appId,
     required int releaseId,
     required Map<String, dynamic> metadata,
     required Map<Arch, PatchArtifactBundle> artifacts,
     required DeploymentTrack track,
-  }) async {
-    await codePushClientWrapper.publishPatch(
+    AssetPatchPlan? assetPlan,
+  }) {
+    return codePushClientWrapper.publishPatch(
       appId: appId,
       releaseId: releaseId,
       metadata: metadata,
       platform: releaseType.releasePlatform,
       track: track,
       patchArtifactBundles: artifacts,
+      assetPlan: assetPlan,
+      signAssetManifestHash: assetPlan == null ? null : signHash,
     );
   }
 
-  /// Whether to allow changes in assets (--allow-asset-diffs).
-  bool get allowAssetDiffs => argResults['allow-asset-diffs'] == true;
+  /// Whether changed `flutter_assets` are bundled into this patch.
+  bool bundleAssets = false;
 
   /// Whether to allow changes in native code (--allow-native-diffs).
   bool get allowNativeDiffs => argResults['allow-native-diffs'] == true;

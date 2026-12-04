@@ -118,6 +118,9 @@ void main() {
         () => shorebirdEnv.flutterRevision,
       ).thenReturn('test-flutter-revision');
       when(() => shorebirdEnv.shorebirdRoot).thenReturn(shorebirdRoot);
+      when(
+        () => shorebirdEnv.flutterStorageBaseUrl,
+      ).thenReturn(ShorebirdEnv.defaultFlutterStorageBaseUrl);
 
       when(() => platform.environment).thenReturn({});
       setMockPlatform(Platform.macOS);
@@ -282,12 +285,22 @@ void main() {
               setMockPlatform(Platform.linux);
             });
 
-            test('uses linux-x64', () async {
+            test('uses linux-x64 on x64', () async {
+              when(() => mockAbi.current).thenReturn(Abi.linuxX64);
               final url = await runWithOverrides(
                 () =>
                     PatchArtifact(cache: cache, platform: platform).storageUrl,
               );
               expect(url, contains('patch-linux-x64.zip'));
+            });
+
+            test('uses linux-arm64 on arm64', () async {
+              when(() => mockAbi.current).thenReturn(Abi.linuxArm64);
+              final url = await runWithOverrides(
+                () =>
+                    PatchArtifact(cache: cache, platform: platform).storageUrl,
+              );
+              expect(url, contains('patch-linux-arm64.zip'));
             });
           });
 
@@ -296,12 +309,22 @@ void main() {
               setMockPlatform(Platform.windows);
             });
 
-            test('uses windows-x64', () async {
+            test('uses windows-x64 on x64', () async {
+              when(() => mockAbi.current).thenReturn(Abi.windowsX64);
               final url = await runWithOverrides(
                 () =>
                     PatchArtifact(cache: cache, platform: platform).storageUrl,
               );
               expect(url, contains('patch-windows-x64.zip'));
+            });
+
+            test('uses windows-arm64 on arm64', () async {
+              when(() => mockAbi.current).thenReturn(Abi.windowsArm64);
+              final url = await runWithOverrides(
+                () =>
+                    PatchArtifact(cache: cache, platform: platform).storageUrl,
+              );
+              expect(url, contains('patch-windows-arm64.zip'));
             });
           });
         });
@@ -453,8 +476,11 @@ void main() {
             () => httpClient.send(captureAny()),
           ).captured.cast<http.BaseRequest>().map((r) => r.url).toList();
 
-          String perEngine(String name) =>
-              '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/$shorebirdEngineRevision/$name';
+          String perEngine(String name) => runWithOverrides(
+            () => cache.artifactStorageUrl(
+              'shorebird/$shorebirdEngineRevision/$name',
+            ),
+          );
 
           final expected = [
             perEngine('patch-darwin-x64.zip'),
@@ -477,8 +503,11 @@ void main() {
             () => httpClient.send(captureAny()),
           ).captured.cast<http.BaseRequest>().map((r) => r.url).toList();
 
-          String perEngine(String name) =>
-              '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/$shorebirdEngineRevision/$name';
+          String perEngine(String name) => runWithOverrides(
+            () => cache.artifactStorageUrl(
+              'shorebird/$shorebirdEngineRevision/$name',
+            ),
+          );
 
           final expected = [
             perEngine('patch-windows-x64.zip'),
@@ -501,8 +530,11 @@ void main() {
             () => httpClient.send(captureAny()),
           ).captured.cast<http.BaseRequest>().map((r) => r.url).toList();
 
-          String perEngine(String name) =>
-              '${cache.storageBaseUrl}/${cache.storageBucket}/shorebird/$shorebirdEngineRevision/$name';
+          String perEngine(String name) => runWithOverrides(
+            () => cache.artifactStorageUrl(
+              'shorebird/$shorebirdEngineRevision/$name',
+            ),
+          );
 
           final expected = [
             perEngine('patch-linux-x64.zip'),

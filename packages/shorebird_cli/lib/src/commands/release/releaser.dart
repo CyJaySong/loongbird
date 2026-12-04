@@ -47,6 +47,14 @@ abstract class Releaser {
   /// The type of artifact we are creating a release for.
   ReleaseType get releaseType;
 
+  /// When non-null, identifies the architecture-specific primary release
+  /// artifact uploaded by this releaser (e.g. `bundle` vs `bundle_arm64` on
+  /// Linux, or `win_archive` vs `win_archive_arm64` on Windows). Platforms
+  /// that build one host architecture per invocation allow appending a missing
+  /// architecture artifact to an already-active release of the same version
+  /// and Flutter revision.
+  String? get perArchReleaseArtifactArch => null;
+
   /// The root directory of the current project.
   Directory get projectRoot => shorebirdEnv.getShorebirdProjectRoot()!;
 

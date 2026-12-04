@@ -18,7 +18,7 @@ import 'mocks.dart';
 void main() {
   group('ShorebirdProcess', () {
     const flutterStorageBaseUrlEnv = {
-      'FLUTTER_STORAGE_BASE_URL': 'https://download.shorebird.dev',
+      'FLUTTER_STORAGE_BASE_URL': ShorebirdEnv.defaultFlutterStorageBaseUrl,
     };
 
     late EngineConfig engineConfig;
@@ -57,6 +57,9 @@ void main() {
       when(
         () => shorebirdEnv.flutterBinaryFile,
       ).thenReturn(File(p.join('bin', 'cache', 'flutter', 'bin', 'flutter')));
+      when(
+        () => shorebirdEnv.flutterStorageBaseUrl,
+      ).thenReturn(ShorebirdEnv.defaultFlutterStorageBaseUrl);
 
       when(() => runProcessResult.stderr).thenReturn('stderr');
       when(() => runProcessResult.stdout).thenReturn('stdout');
