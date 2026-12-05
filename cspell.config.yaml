@@ -75,6 +75,7 @@ words:
   - logcat
   - longpaths
   - lookback # active-hours "best time to release" lookback window
+  - loongbird
   - lproj
   - madd # From ./packages/redis_client
   - mbps
@@ -90,6 +91,7 @@ words:
   - NOAUTH
   - nonobvious # From analysis_options.yaml
   - nserror
+  - ohos
   - Oltman
   - orri # Arm64 instruction, Or Register with Immediate
   - parseable
