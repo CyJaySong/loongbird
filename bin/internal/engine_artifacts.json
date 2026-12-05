@@ -1,6 +1,23 @@
 {
   "schema_version": 1,
   "engines": {
+    "5a2a6a42cce67f965cf540fcecf616faca624aa1": {
+      "upstream_engine_revision": "5a2a6a42cce67f965cf540fcecf616faca624aa1",
+      "github_repo": "CyJaySong/loongbird_flutter",
+      "release_tag": "engine-5a2a6a42cce67f965cf540fcecf616faca624aa1",
+      "artifacts": [
+        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/darwin-arm64.zip",
+        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/darwin-x64.zip",
+        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/linux-x64.zip",
+        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/ohos-arm64-release-libflutter.zip",
+        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/windows-x64.zip",
+        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/aot-tools.dill",
+        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-darwin-arm64.zip",
+        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-darwin-x64.zip",
+        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-linux-x64.zip",
+        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-windows-x64.zip"
+      ]
+    },
     "8d81201fa1bdccb5ca5628487a5a86e95636c1fd": {
       "upstream_engine_revision": "5a2a6a42cce67f965cf540fcecf616faca624aa1",
       "github_repo": "CyJaySong/loongbird_flutter",
@@ -52,23 +69,6 @@
         "shorebird/8d81201fa1bdccb5ca5628487a5a86e95636c1fd/patch-linux-x64.zip",
         "shorebird/8d81201fa1bdccb5ca5628487a5a86e95636c1fd/patch-windows-arm64.zip",
         "shorebird/8d81201fa1bdccb5ca5628487a5a86e95636c1fd/patch-windows-x64.zip"
-      ]
-    },
-    "5a2a6a42cce67f965cf540fcecf616faca624aa1": {
-      "upstream_engine_revision": "5a2a6a42cce67f965cf540fcecf616faca624aa1",
-      "github_repo": "CyJaySong/loongbird_flutter",
-      "release_tag": "engine-5a2a6a42cce67f965cf540fcecf616faca624aa1",
-      "artifacts": [
-        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/darwin-arm64.zip",
-        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/darwin-x64.zip",
-        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/linux-x64.zip",
-        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/ohos-arm64-release-libflutter.zip",
-        "flutter_infra_release/flutter/5a2a6a42cce67f965cf540fcecf616faca624aa1/ohos-arm64-release/windows-x64.zip",
-        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/aot-tools.dill",
-        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-darwin-arm64.zip",
-        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-darwin-x64.zip",
-        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-linux-x64.zip",
-        "shorebird/5a2a6a42cce67f965cf540fcecf616faca624aa1/patch-windows-x64.zip"
       ]
     }
   }
